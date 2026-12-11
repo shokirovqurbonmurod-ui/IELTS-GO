@@ -1,0 +1,273 @@
+/**
+ * English Academy seed.
+ *
+ * 1. REFERENCE DATA (always, idempotent, production-safe):
+ *    roles, permissions, CEFR levels, plans, achievements.
+ * 2. DEMO DATA (only when SEED_DEMO_DATA=true; every row flagged is_demo / "[DEMO]"):
+ *    demo accounts, one original A1 demo course, demo vocabulary & grammar,
+ *    a REFERENCE_ONLY book record (metadata only — no publisher content is copied).
+ */
+import path from 'node:path';
+import { config as loadEnv } from 'dotenv';
+import * as argon2 from 'argon2';
+import { CEFR_LEVEL_NAMES, CEFR_LEVELS, ROLE_PERMISSIONS, PERMISSIONS, toLocalIsoDate, addDays } from '@ea/shared';
+import { createPrismaClient } from '../src';
+
+loadEnv({ path: path.resolve(__dirname, '../../../.env') });
+
+const prisma = createPrismaClient(process.env.DATABASE_URL!);
+
+async function seedReferenceData() {
+  // Permissions + roles
+  for (const key of Object.values(PERMISSIONS)) {
+    await prisma.permission.upsert({ where: { key }, update: {}, create: { key } });
+  }
+  for (const [name, keys] of Object.entries(ROLE_PERMISSIONS)) {
+    const role = await prisma.role.upsert({ where: { name }, update: {}, create: { name } });
+    const perms = await prisma.permission.findMany({ where: { key: { in: keys } } });
+    await prisma.rolePermission.deleteMany({ where: { roleId: role.id } });
+    await prisma.rolePermission.createMany({
+      data: perms.map((p) => ({ roleId: role.id, permissionId: p.id })),
+    });
+  }
+
+  // CEFR levels
+  for (const [i, code] of CEFR_LEVELS.entries()) {
+    await prisma.level.upsert({
+      where: { code },
+      update: { name: CEFR_LEVEL_NAMES[code], sortOrder: i + 1 },
+      create: { code, name: CEFR_LEVEL_NAMES[code], sortOrder: i + 1 },
+    });
+  }
+
+  // Plans (prices are placeholders to be set by admin; AI limits enforce cost control)
+  const plans = [
+    { key: 'FREE', name: 'Free', priceMonthlyUzs: 0, aiMessagesPerDay: 10, aiVoiceMinPerDay: 0 },
+    { key: 'BASIC', name: 'Basic', priceMonthlyUzs: 0, aiMessagesPerDay: 30, aiVoiceMinPerDay: 5 },
+    { key: 'PRO', name: 'Pro', priceMonthlyUzs: 0, aiMessagesPerDay: 150, aiVoiceMinPerDay: 30 },
+    { key: 'IELTS_PRO', name: 'IELTS Pro', priceMonthlyUzs: 0, aiMessagesPerDay: 200, aiVoiceMinPerDay: 45 },
+    { key: 'ACADEMY', name: 'Academy (B2B)', priceMonthlyUzs: 0, aiMessagesPerDay: 200, aiVoiceMinPerDay: 45 },
+  ];
+  for (const p of plans) {
+    await prisma.plan.upsert({ where: { key: p.key }, update: {}, create: { ...p, features: {} } });
+  }
+
+  // Achievements — all tied to real learning outcomes, not clicks.
+  const achievements = [
+    { key: 'first_lesson', title: 'First Step', description: 'Complete your first lesson', icon: 'footprints', criteria: { type: 'lessons_completed', count: 1 }, xpReward: 10 },
+    { key: 'streak_7', title: 'One Week Strong', description: 'Study 7 days in a row', icon: 'flame', criteria: { type: 'streak', days: 7 }, xpReward: 50 },
+    { key: 'streak_30', title: 'Habit Builder', description: 'Study 30 days in a row', icon: 'flame', criteria: { type: 'streak', days: 30 }, xpReward: 200 },
+    { key: 'words_100', title: 'Word Collector', description: 'Master 100 words (passed spaced reviews)', icon: 'book-open', criteria: { type: 'words_mastered', count: 100 }, xpReward: 100 },
+    { key: 'unit_passed', title: 'Unit Champion', description: 'Pass a unit test', icon: 'trophy', criteria: { type: 'unit_tests_passed', count: 1 }, xpReward: 50 },
+  ];
+  for (const a of achievements) {
+    await prisma.achievement.upsert({ where: { key: a.key }, update: {}, create: a });
+  }
+}
+
+async function upsertUser(email: string, fullName: string, roleNames: string[], passwordHash: string) {
+  const roles = await prisma.role.findMany({ where: { name: { in: roleNames } } });
+  return prisma.user.upsert({
+    where: { email },
+    update: {},
+    create: {
+      email,
+      passwordHash,
+      emailVerifiedAt: new Date(),
+      profile: { create: { fullName, locale: 'uz', currentLevel: 'A1', targetLevel: 'B2' } },
+      roles: { create: roles.map((r) => ({ roleId: r.id })) },
+    },
+  });
+}
+
+async function seedDemoData() {
+  const password = process.env.DEMO_PASSWORD || 'Demo12345';
+  const hash = await argon2.hash(password, { type: argon2.argon2id });
+
+  const student = await upsertUser('student@demo.englishacademy.uz', 'Demo Student', ['STUDENT'], hash);
+  await upsertUser('teacher@demo.englishacademy.uz', 'Demo Teacher', ['TEACHER'], hash);
+  await upsertUser('admin@demo.englishacademy.uz', 'Demo Admin', ['ADMIN'], hash);
+
+  const a1 = await prisma.level.findUniqueOrThrow({ where: { code: 'A1' } });
+  const a2 = await prisma.level.findUniqueOrThrow({ where: { code: 'A2' } });
+
+  // Book record: metadata only, REFERENCE_ONLY. No pages, answers or audio are stored.
+  const book = await prisma.book.upsert({
+    where: { slug: 'solutions-3e-elementary-sb' },
+    update: {},
+    create: {
+      slug: 'solutions-3e-elementary-sb',
+      title: 'Solutions Elementary (3rd edition) — Student Book',
+      series: 'Solutions',
+      edition: '3rd',
+      publisher: 'Oxford University Press',
+      category: 'STUDENT_BOOK',
+      levelId: a2.id,
+      description: '[DEMO] Reference-only record. Students use their own licensed copy; the platform maps its original lessons to book units.',
+      licenseStatus: 'REFERENCE_ONLY',
+      status: 'PUBLISHED',
+      isDemo: true,
+    },
+  });
+
+  const course = await prisma.course.upsert({
+    where: { slug: 'demo-a1-foundations' },
+    update: {},
+    create: {
+      slug: 'demo-a1-foundations',
+      title: '[DEMO] A1 Foundations',
+      description: 'Original English Academy demo course used to test the platform.',
+      levelId: a1.id,
+      status: 'PUBLISHED',
+      isDemo: true,
+    },
+  });
+
+  const unit = await prisma.unit.upsert({
+    where: { courseId_number: { courseId: course.id, number: 1 } },
+    update: {},
+    create: {
+      courseId: course.id,
+      bookId: book.id,
+      bookUnitRef: 'Introduction',
+      number: 1,
+      title: 'Hello! Nice to meet you',
+      description: 'Greetings, introductions and the verb "to be".',
+      status: 'PUBLISHED',
+    },
+  });
+
+  const lessons = [
+    { slug: 'greetings-vocabulary', title: 'Greetings & introductions', type: 'VOCABULARY', primarySkill: 'VOCABULARY', estimatedMinutes: 15 },
+    { slug: 'verb-to-be', title: 'The verb "to be": am, is, are', type: 'GRAMMAR', primarySkill: 'GRAMMAR', estimatedMinutes: 20 },
+    { slug: 'meeting-people-listening', title: 'Meeting new people', type: 'LISTENING', primarySkill: 'LISTENING', estimatedMinutes: 15 },
+    { slug: 'introduce-yourself', title: 'Introduce yourself', type: 'SPEAKING', primarySkill: 'SPEAKING', estimatedMinutes: 15 },
+    { slug: 'my-profile-reading', title: 'Student profiles', type: 'READING', primarySkill: 'READING', estimatedMinutes: 15 },
+    { slug: 'write-about-yourself', title: 'Write about yourself', type: 'WRITING', primarySkill: 'WRITING', estimatedMinutes: 20 },
+  ] as const;
+  const lessonRows = [];
+  for (const [i, l] of lessons.entries()) {
+    lessonRows.push(
+      await prisma.lesson.upsert({
+        where: { unitId_slug: { unitId: unit.id, slug: l.slug } },
+        update: {},
+        create: { ...l, unitId: unit.id, sortOrder: i + 1, status: 'PUBLISHED', publishedAt: new Date() },
+      }),
+    );
+  }
+
+  await prisma.grammarTopic.upsert({
+    where: { slug: 'verb-to-be-present' },
+    update: {},
+    create: {
+      slug: 'verb-to-be-present',
+      title: 'Present simple of "to be"',
+      levelId: a1.id,
+      summary: 'am / is / are — affirmative, negative and questions',
+      explanationEn: 'Use **am** with I, **is** with he/she/it, **are** with you/we/they.',
+      explanationUz: "**am** — I bilan, **is** — he/she/it bilan, **are** — you/we/they bilan ishlatiladi. O'zbek tilida bu fe'l ko'pincha tushib qoladi («Men talabaman»), lekin ingliz tilida u majburiy.",
+      explanationRu: 'Используйте **am** с I, **is** с he/she/it, **are** с you/we/they. В русском языке глагол «быть» в настоящем времени опускается, но в английском он обязателен.',
+      rules: [{ form: 'I am / He is / They are', note: 'affirmative' }, { form: 'I am not / He is not (isn\'t)', note: 'negative' }, { form: 'Am I...? / Is he...? / Are you...?', note: 'question' }],
+      examples: [{ en: 'I am from Uzbekistan.', uz: "Men O'zbekistondanman.", ru: 'Я из Узбекистана.' }],
+      commonMistakes: [{ wrong: 'I from Uzbekistan.', right: 'I am from Uzbekistan.', why_uz: "Ingliz tilida 'to be' fe'lini tushirib qoldirib bo'lmaydi.", why_ru: "В английском нельзя опускать глагол 'to be'." }],
+      status: 'PUBLISHED',
+      isDemo: true,
+    },
+  });
+
+  const words: Array<[string, 'VERB' | 'NOUN' | 'ADJECTIVE' | 'INTERJECTION' | 'PHRASE', string, string, string, string]> = [
+    ['hello', 'INTERJECTION', '/həˈləʊ/', 'salom', 'привет', 'Hello! My name is Ali.'],
+    ['name', 'NOUN', '/neɪm/', 'ism', 'имя', 'What is your name?'],
+    ['meet', 'VERB', '/miːt/', 'tanishmoq, uchrashmoq', 'встречать, знакомиться', 'Nice to meet you.'],
+    ['country', 'NOUN', '/ˈkʌntri/', 'mamlakat', 'страна', 'Uzbekistan is a beautiful country.'],
+    ['student', 'NOUN', '/ˈstjuːdnt/', 'talaba, o‘quvchi', 'студент, ученик', 'I am a student.'],
+    ['friend', 'NOUN', '/frend/', "do'st", 'друг', 'She is my best friend.'],
+    ['improve', 'VERB', '/ɪmˈpruːv/', 'yaxshilamoq', 'улучшать', 'I want to improve my English.'],
+    ['learn', 'VERB', '/lɜːn/', "o'rganmoq", 'учить, изучать', 'We learn English every day.'],
+    ['teacher', 'NOUN', '/ˈtiːtʃə(r)/', "o'qituvchi", 'учитель', 'My teacher is very kind.'],
+    ['happy', 'ADJECTIVE', '/ˈhæpi/', 'baxtli, xursand', 'счастливый', 'I am happy today.'],
+    ['family', 'NOUN', '/ˈfæməli/', 'oila', 'семья', 'My family is big.'],
+    ['nice to meet you', 'PHRASE', '/naɪs tə miːt juː/', 'tanishganimdan xursandman', 'приятно познакомиться', 'Hi, I am Sara. Nice to meet you!'],
+  ];
+  for (const [i, [lemma, pos, ipa, uz, ru, example]] of words.entries()) {
+    const w = await prisma.vocabularyWord.upsert({
+      where: { lemma_partOfSpeech: { lemma, partOfSpeech: pos } },
+      update: {},
+      create: {
+        lemma,
+        partOfSpeech: pos,
+        levelId: a1.id,
+        status: 'PUBLISHED',
+        isDemo: true,
+        translations: { create: [{ locale: 'uz', translation: uz }, { locale: 'ru', translation: ru }] },
+        pronunciations: { create: [{ accent: 'UK', ipa }] },
+        examples: { create: [{ sentence: example }] },
+      },
+    });
+    await prisma.lessonWord.upsert({
+      where: { lessonId_wordId: { lessonId: lessonRows[0]!.id, wordId: w.id } },
+      update: {},
+      create: { lessonId: lessonRows[0]!.id, wordId: w.id, sortOrder: i + 1 },
+    });
+  }
+
+  // Demo student: enrolled, first lesson done, second in progress, 5 days of history.
+  await prisma.enrollment.upsert({
+    where: { userId_courseId: { userId: student.id, courseId: course.id } },
+    update: {},
+    create: { userId: student.id, courseId: course.id },
+  });
+  await prisma.lessonProgress.upsert({
+    where: { userId_lessonId: { userId: student.id, lessonId: lessonRows[0]!.id } },
+    update: {},
+    create: { userId: student.id, lessonId: lessonRows[0]!.id, progressPercent: 100, score: 90, timeSpentSec: 900, completedAt: new Date() },
+  });
+  await prisma.lessonProgress.upsert({
+    where: { userId_lessonId: { userId: student.id, lessonId: lessonRows[1]!.id } },
+    update: {},
+    create: { userId: student.id, lessonId: lessonRows[1]!.id, progressPercent: 40, timeSpentSec: 480 },
+  });
+
+  const today = toLocalIsoDate(new Date(), 'Asia/Tashkent');
+  const history = [
+    [-5, 22, 1, 40], [-4, 18, 0, 25], [-3, 30, 1, 55], [-2, 12, 0, 15], [-1, 25, 1, 45],
+  ] as const;
+  for (const [offset, minutes, lessonsCompleted, xp] of history) {
+    const date = new Date(`${addDays(today, offset)}T00:00:00Z`);
+    await prisma.dailyActivity.upsert({
+      where: { userId_date: { userId: student.id, date } },
+      update: {},
+      create: { userId: student.id, date, minutes, lessonsCompleted, xp, wordsLearned: 6, goalMet: minutes >= 20 },
+    });
+    await prisma.xpEvent.upsert({
+      where: { userId_reason_sourceType_sourceId: { userId: student.id, reason: 'DAILY_GOAL', sourceType: 'demo_seed', sourceId: String(offset) } },
+      update: {},
+      create: { userId: student.id, reason: 'DAILY_GOAL', amount: xp, sourceType: 'demo_seed', sourceId: String(offset) },
+    });
+  }
+  const skillDemo = { GRAMMAR: 46, VOCABULARY: 58, READING: 40, LISTENING: 35, SPEAKING: 22, WRITING: 28 } as const;
+  for (const [skill, score] of Object.entries(skillDemo)) {
+    await prisma.skillScore.upsert({
+      where: { userId_skill: { userId: student.id, skill: skill as keyof typeof skillDemo } },
+      update: {},
+      create: { userId: student.id, skill: skill as keyof typeof skillDemo, score, samples: 3 },
+    });
+  }
+}
+
+async function main() {
+  await seedReferenceData();
+  console.log('✔ Reference data seeded (roles, permissions, levels, plans, achievements)');
+  if (process.env.SEED_DEMO_DATA === 'true') {
+    if (process.env.NODE_ENV === 'production') throw new Error('Refusing to seed demo data in production');
+    await seedDemoData();
+    console.log('✔ Demo data seeded — accounts: student@ / teacher@ / admin@demo.englishacademy.uz');
+  }
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(() => prisma.$disconnect());

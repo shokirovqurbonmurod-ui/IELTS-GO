@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+.env
+.env.*.local
+!.env.example
+packages/database/generated/
+.turbo/
+.DS_Store
+Thumbs.db
+*.log

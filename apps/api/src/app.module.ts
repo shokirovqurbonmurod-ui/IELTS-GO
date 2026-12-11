@@ -1,0 +1,28 @@
+import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { PrismaModule } from './prisma/prisma.module.js';
+import { AuditModule } from './audit/audit.module.js';
+import { AuthModule } from './auth/auth.module.js';
+import { UsersModule } from './users/users.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
+import { HealthController } from './health/health.controller.js';
+
+/**
+ * Modular monolith root. Each business domain is a Nest module with its own
+ * controller/service; modules talk through exported services, never through
+ * each other's tables directly (keeps future extraction into services possible).
+ */
+@Module({
+  imports: [
+    ThrottlerModule.forRoot({ throttlers: [{ name: 'default', ttl: 60_000, limit: 120 }] }),
+    PrismaModule,
+    AuditModule,
+    AuthModule,
+    UsersModule,
+    DashboardModule,
+  ],
+  controllers: [HealthController],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+})
+export class AppModule {}

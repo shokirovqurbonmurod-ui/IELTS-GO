@@ -1,0 +1,33 @@
+# Local development infrastructure: PostgreSQL 16 + Redis 7.
+# Windows: install Docker Desktop, then run `docker compose up -d` from the repo root.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ea-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ea
+      POSTGRES_PASSWORD: ea_dev_password
+      POSTGRES_DB: english_academy
+    ports:
+      - "5432:5432"
+    volumes:
+      - ea_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ea -d english_academy"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: ea-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - ea_redisdata:/data
+
+volumes:
+  ea_pgdata:
+  ea_redisdata:

@@ -1,0 +1,1629 @@
+// =============================================================================
+// ENGLISH ACADEMY — PostgreSQL schema (Prisma 7)
+// Conventions:
+//   * Models PascalCase, tables snake_case (@@map), columns snake_case (@map).
+//   * UUID primary keys, created_at/updated_at timestamps.
+//   * Every FK is indexed. onDelete rules are explicit.
+//   * Content tables carry `status` (DRAFT/REVIEW/PUBLISHED/ARCHIVED) for the admin CMS
+//     and `is_demo` so demo seed data can never be mistaken for production content.
+//   * Copyright: Book.licenseStatus gates whether licensed publisher material may be shown.
+// =============================================================================
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// -----------------------------------------------------------------------------
+// ENUMS
+// -----------------------------------------------------------------------------
+
+enum CefrLevel {
+  A1
+  A2
+  B1
+  B2
+  C1
+}
+
+enum Locale {
+  en
+  uz
+  ru
+}
+
+enum ThemePreference {
+  light
+  dark
+  system
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum ContentStatus {
+  DRAFT
+  REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+enum Skill {
+  GRAMMAR
+  VOCABULARY
+  READING
+  LISTENING
+  SPEAKING
+  WRITING
+}
+
+enum LessonType {
+  VOCABULARY
+  GRAMMAR
+  READING
+  LISTENING
+  SPEAKING
+  WRITING
+  STUDENT_BOOK
+  WORKBOOK
+  REVIEW
+}
+
+enum BookCategory {
+  STUDENT_BOOK
+  WORKBOOK
+  TEACHER_RESOURCE
+  GRAMMAR
+  VOCABULARY
+  READING
+  LISTENING
+  IELTS_PREP
+  CAMBRIDGE_PREP
+}
+
+/// Whether the platform is allowed to display the publisher's own material.
+enum LicenseStatus {
+  ORIGINAL          // created by English Academy — full rights
+  LICENSED          // signed licence on file (see licence_reference)
+  REFERENCE_ONLY    // metadata + mapping only; students use their own physical/official copy
+  EXTERNAL_LINK     // link to an official publisher resource
+}
+
+enum ExerciseType {
+  MULTIPLE_CHOICE
+  MULTI_SELECT
+  TRUE_FALSE_NOT_GIVEN
+  GAP_FILL
+  MATCHING
+  MATCHING_HEADINGS
+  ORDERING
+  SHORT_ANSWER
+  SENTENCE_TRANSFORMATION
+  ERROR_CORRECTION
+  OPEN_WRITING
+  SPEAKING_RESPONSE
+}
+
+enum PartOfSpeech {
+  NOUN
+  VERB
+  ADJECTIVE
+  ADVERB
+  PRONOUN
+  PREPOSITION
+  CONJUNCTION
+  DETERMINER
+  INTERJECTION
+  PHRASE
+  PHRASAL_VERB
+  IDIOM
+}
+
+enum WordRelationType {
+  SYNONYM
+  ANTONYM
+  WORD_FAMILY
+}
+
+enum StudentWordStatus {
+  NEW
+  LEARNING
+  REVIEW
+  MASTERED
+}
+
+enum ExamFamily {
+  INTERNAL   // unit / weekly / monthly / midterm / final / skill exams
+  PLACEMENT
+  CEFR
+  IELTS
+  CAMBRIDGE
+}
+
+enum ExamType {
+  PLACEMENT
+  UNIT_TEST
+  PROGRESS_TEST
+  WEEKLY
+  MONTHLY
+  MIDTERM
+  FINAL
+  VOCABULARY
+  GRAMMAR
+  SKILL
+  CEFR_ASSESSMENT
+  IELTS_ACADEMIC
+  IELTS_GENERAL
+  CAMBRIDGE_A2_KEY
+  CAMBRIDGE_B1_PRELIMINARY
+  CAMBRIDGE_B2_FIRST
+  CAMBRIDGE_C1_ADVANCED
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  GRADING
+  GRADED
+  EXPIRED
+}
+
+enum SubmissionStatus {
+  DRAFT
+  SUBMITTED
+  AI_REVIEWED
+  TEACHER_REVIEWED
+}
+
+enum AiAgent {
+  GENERAL_TUTOR
+  GRAMMAR_TEACHER
+  VOCABULARY_TEACHER
+  SPEAKING_COACH
+  WRITING_COACH
+  READING_COACH
+  LISTENING_COACH
+  IELTS_COACH
+}
+
+enum AiMessageRole {
+  SYSTEM
+  USER
+  ASSISTANT
+  TOOL
+}
+
+enum FeedbackReviewStatus {
+  PENDING
+  APPROVED
+  ADJUSTED
+  REJECTED
+}
+
+enum XpReason {
+  LESSON_COMPLETED
+  EXERCISE_CORRECT
+  VOCAB_REVIEW
+  EXAM_PASSED
+  WRITING_SUBMITTED
+  SPEAKING_COMPLETED
+  DAILY_GOAL
+  STREAK_MILESTONE
+  MISSION_COMPLETED
+  ADMIN_ADJUSTMENT
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum NotificationType {
+  SYSTEM
+  REMINDER
+  ACHIEVEMENT
+  ASSIGNMENT
+  EXAM
+  FEEDBACK
+  BILLING
+}
+
+// -----------------------------------------------------------------------------
+// 1. IDENTITY & ACCESS
+// -----------------------------------------------------------------------------
+
+model User {
+  id              String     @id @default(uuid()) @db.Uuid
+  email           String     @unique @db.VarChar(254)
+  passwordHash    String?    @map("password_hash") // null for future OAuth-only accounts
+  status          UserStatus @default(ACTIVE)
+  emailVerifiedAt DateTime?  @map("email_verified_at") @db.Timestamptz(6)
+  lastLoginAt     DateTime?  @map("last_login_at") @db.Timestamptz(6)
+  failedLogins    Int        @default(0) @map("failed_logins")
+  lockedUntil     DateTime?  @map("locked_until") @db.Timestamptz(6)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  profile          Profile?
+  roles            UserRole[]
+  refreshTokens    RefreshToken[]
+  enrollments      Enrollment[]
+  lessonProgress   LessonProgress[]
+  exerciseAttempts ExerciseAttempt[]
+  studentWords     StudentWord[]
+  studySessions    StudySession[]
+  dailyActivity    DailyActivity[]
+  skillScores      SkillScore[]
+  examAttempts     ExamAttempt[]
+  writingSubs      WritingSubmission[]
+  speakingAttempts SpeakingAttempt[]
+  aiConversations  AiConversation[]
+  aiUsage          AiUsage[]
+  xpEvents         XpEvent[]
+  achievements     UserAchievement[]
+  certificates     Certificate[]
+  subscriptions    Subscription[]
+  payments         Payment[]
+  notifications    Notification[]
+  bookmarks        Bookmark[]
+  notes            Note[]
+  auditLogs        AuditLog[]           @relation("AuditActor")
+  teacherClasses   Class[]              @relation("ClassTeacher")
+  classMemberships ClassMember[]
+  createdContent   Lesson[]             @relation("LessonAuthor")
+  reviewedFeedback AiFeedback[]         @relation("FeedbackReviewer")
+  assignmentsMade  Assignment[]         @relation("AssignmentCreator")
+  assignmentSubs   AssignmentSubmission[]
+  learnerMemories  LearnerMemory[]
+  attendance       Attendance[]
+
+  @@index([status])
+  @@map("users")
+}
+
+model Profile {
+  userId              String          @id @map("user_id") @db.Uuid
+  fullName            String          @map("full_name") @db.VarChar(100)
+  avatarUrl           String?         @map("avatar_url")
+  locale              Locale          @default(uz) // interface language
+  theme               ThemePreference @default(system)
+  timezone            String          @default("Asia/Tashkent") @db.VarChar(64)
+  currentLevel        CefrLevel?      @map("current_level")
+  targetLevel         CefrLevel?      @map("target_level")
+  targetIeltsBand     Decimal?        @map("target_ielts_band") @db.Decimal(2, 1)
+  dailyGoalMinutes    Int             @default(20) @map("daily_goal_minutes")
+  dailyWordGoal       Int             @default(50) @map("daily_word_goal")
+  placementCompletedAt DateTime?      @map("placement_completed_at") @db.Timestamptz(6)
+  updatedAt           DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique @db.VarChar(50) // STUDENT, TEACHER, ADMIN, SUPER_ADMIN
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  users       UserRole[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String  @id @default(uuid()) @db.Uuid
+  key         String  @unique @db.VarChar(100) // e.g. "content.lesson.publish"
+  description String?
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String @map("role_id") @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  userId    String   @map("user_id") @db.Uuid
+  roleId    String   @map("role_id") @db.Uuid
+  grantedAt DateTime @default(now()) @map("granted_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+  @@map("user_roles")
+}
+
+/// Refresh tokens are stored hashed (SHA-256) and rotated on every use.
+/// `familyId` groups a rotation chain so reuse of an old token revokes the whole family.
+model RefreshToken {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  familyId    String    @map("family_id") @db.Uuid
+  tokenHash   String    @unique @map("token_hash") @db.Char(64)
+  userAgent   String?   @map("user_agent") @db.VarChar(512)
+  ipAddress   String?   @map("ip_address") @db.VarChar(64)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(6)
+  replacedById String?  @map("replaced_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String   @db.VarChar(100) // e.g. "auth.login", "lesson.publish"
+  entityType String?  @map("entity_type") @db.VarChar(50)
+  entityId   String?  @map("entity_id") @db.VarChar(64)
+  metadata   Json?
+  ipAddress  String?  @map("ip_address") @db.VarChar(64)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}
+
+// -----------------------------------------------------------------------------
+// 2. CURRICULUM: Level → Course → Unit → Lesson → LessonContent / Exercise
+// -----------------------------------------------------------------------------
+
+model Level {
+  id          String    @id @default(uuid()) @db.Uuid
+  code        CefrLevel @unique
+  name        String    @db.VarChar(50)
+  description String?
+  sortOrder   Int       @unique @map("sort_order")
+
+  courses Course[]
+  books   Book[]
+  words   VocabularyWord[]
+  grammar GrammarTopic[]
+  exams   Exam[]
+
+  @@map("levels")
+}
+
+model Course {
+  id          String        @id @default(uuid()) @db.Uuid
+  slug        String        @unique @db.VarChar(120)
+  title       String        @db.VarChar(200)
+  description String?
+  levelId     String        @map("level_id") @db.Uuid
+  coverUrl    String?       @map("cover_url")
+  status      ContentStatus @default(DRAFT)
+  isDemo      Boolean       @default(false) @map("is_demo")
+  sortOrder   Int           @default(0) @map("sort_order")
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  level       Level        @relation(fields: [levelId], references: [id], onDelete: Restrict)
+  units       Unit[]
+  enrollments Enrollment[]
+
+  @@index([levelId, status])
+  @@map("courses")
+}
+
+model Book {
+  id               String        @id @default(uuid()) @db.Uuid
+  slug             String        @unique @db.VarChar(120)
+  title            String        @db.VarChar(200)
+  series           String?       @db.VarChar(120) // e.g. "Solutions"
+  edition          String?       @db.VarChar(60)
+  publisher        String?       @db.VarChar(120)
+  isbn             String?       @unique @db.VarChar(20)
+  category         BookCategory
+  levelId          String?       @map("level_id") @db.Uuid
+  description      String?
+  coverUrl         String?       @map("cover_url")
+  licenseStatus    LicenseStatus @map("license_status")
+  licenseReference String?       @map("license_reference") // contract no. / expiry, admin only
+  externalUrl      String?       @map("external_url")
+  status           ContentStatus @default(DRAFT)
+  isDemo           Boolean       @default(false) @map("is_demo")
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  level     Level?     @relation(fields: [levelId], references: [id], onDelete: SetNull)
+  units     Unit[]
+  bookmarks Bookmark[]
+
+  @@index([levelId, category])
+  @@index([status])
+  @@map("books")
+}
+
+/// A Unit belongs to a Course and may optionally map to a Book unit ("Book unit 3 → our Unit 3").
+model Unit {
+  id          String        @id @default(uuid()) @db.Uuid
+  courseId    String        @map("course_id") @db.Uuid
+  bookId      String?       @map("book_id") @db.Uuid
+  bookUnitRef String?       @map("book_unit_ref") @db.VarChar(40) // e.g. "Unit 1, p.10–11"
+  number      Int
+  title       String        @db.VarChar(200)
+  description String?
+  passScore   Int           @default(70) @map("pass_score") // % on unit test to unlock next unit
+  status      ContentStatus @default(DRAFT)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  book    Book?    @relation(fields: [bookId], references: [id], onDelete: SetNull)
+  lessons Lesson[]
+  exams   Exam[]
+
+  @@unique([courseId, number])
+  @@index([bookId])
+  @@map("units")
+}
+
+model Lesson {
+  id               String        @id @default(uuid()) @db.Uuid
+  unitId           String        @map("unit_id") @db.Uuid
+  slug             String        @db.VarChar(120)
+  title            String        @db.VarChar(200)
+  type             LessonType
+  primarySkill     Skill         @map("primary_skill")
+  objective        String?
+  estimatedMinutes Int           @default(15) @map("estimated_minutes")
+  xpReward         Int           @default(20) @map("xp_reward")
+  isRequired       Boolean       @default(true) @map("is_required")
+  sortOrder        Int           @map("sort_order")
+  status           ContentStatus @default(DRAFT)
+  authorId         String?       @map("author_id") @db.Uuid
+  publishedAt      DateTime?     @map("published_at") @db.Timestamptz(6)
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  unit          Unit             @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  author        User?            @relation("LessonAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  contents      LessonContent[]
+  exercises     Exercise[]
+  progress      LessonProgress[]
+  words         LessonWord[]
+  grammarTopics LessonGrammar[]
+  readings      ReadingPassage[]
+  listenings    ListeningTask[]
+  speakingTasks SpeakingTask[]
+  writingTasks  WritingTask[]
+  bookmarks     Bookmark[]
+  notes         Note[]
+
+  @@unique([unitId, slug])
+  @@index([unitId, sortOrder])
+  @@index([status])
+  @@map("lessons")
+}
+
+/// Ordered content blocks of a lesson. `body` is typed JSON validated by the API (Zod)
+/// per `blockType` (markdown, explanation, tip, table, audio, image, video, dialogue...).
+/// `locale` = null means language-neutral; uz/ru rows hold native-language explanations.
+model LessonContent {
+  id        String   @id @default(uuid()) @db.Uuid
+  lessonId  String   @map("lesson_id") @db.Uuid
+  blockType String   @map("block_type") @db.VarChar(40)
+  locale    Locale?
+  body      Json
+  audioId   String?  @map("audio_id") @db.Uuid
+  sortOrder Int      @map("sort_order")
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  lesson Lesson      @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  audio  AudioAsset? @relation(fields: [audioId], references: [id], onDelete: SetNull)
+
+  @@index([lessonId, sortOrder])
+  @@map("lesson_contents")
+}
+
+/// Exercises live either in a lesson, a grammar topic or a reading/listening task.
+model Exercise {
+  id             String        @id @default(uuid()) @db.Uuid
+  lessonId       String?       @map("lesson_id") @db.Uuid
+  grammarTopicId String?       @map("grammar_topic_id") @db.Uuid
+  readingId      String?       @map("reading_id") @db.Uuid
+  listeningId    String?       @map("listening_id") @db.Uuid
+  title          String        @db.VarChar(200)
+  instructions   String?
+  skill          Skill
+  isWorkbook     Boolean       @default(false) @map("is_workbook")
+  isHomework     Boolean       @default(false) @map("is_homework")
+  sortOrder      Int           @default(0) @map("sort_order")
+  status         ContentStatus @default(DRAFT)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  lesson       Lesson?          @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  grammarTopic GrammarTopic?    @relation(fields: [grammarTopicId], references: [id], onDelete: Cascade)
+  reading      ReadingPassage?  @relation(fields: [readingId], references: [id], onDelete: Cascade)
+  listening    ListeningTask?   @relation(fields: [listeningId], references: [id], onDelete: Cascade)
+  questions    ExerciseQuestion[]
+  attempts     ExerciseAttempt[]
+
+  @@index([lessonId])
+  @@index([grammarTopicId])
+  @@index([readingId])
+  @@index([listeningId])
+  @@map("exercises")
+}
+
+/// The Question Bank. A question can belong to an exercise, and/or be pulled into exams
+/// (via ExamSectionQuestion) — tags + level + skill + difficulty allow randomized selection.
+model Question {
+  id           String        @id @default(uuid()) @db.Uuid
+  type         ExerciseType
+  prompt       String
+  /// Type-specific payload: gap positions, matching pairs, accepted answers, etc.
+  data         Json?
+  explanation  String?       // English explanation of the correct answer
+  explanationUz String?      @map("explanation_uz")
+  explanationRu String?      @map("explanation_ru")
+  skill        Skill
+  level        CefrLevel?
+  difficulty   Int           @default(3) // 1..5
+  points       Int           @default(1)
+  tags         String[]      @default([])
+  audioId      String?       @map("audio_id") @db.Uuid
+  status       ContentStatus @default(DRAFT)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  audio      AudioAsset?           @relation(fields: [audioId], references: [id], onDelete: SetNull)
+  options    QuestionOption[]
+  exercises  ExerciseQuestion[]
+  examLinks  ExamSectionQuestion[]
+  answers    ExamAnswer[]
+
+  @@index([skill, level, difficulty])
+  @@index([status])
+  @@index([tags], type: Gin)
+  @@map("questions")
+}
+
+model QuestionOption {
+  id         String  @id @default(uuid()) @db.Uuid
+  questionId String  @map("question_id") @db.Uuid
+  label      String  @db.VarChar(10) // A, B, C...
+  text       String
+  isCorrect  Boolean @default(false) @map("is_correct")
+  feedback   String? // why this option is right / wrong
+  sortOrder  Int     @map("sort_order")
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, label])
+  @@map("question_options")
+}
+
+model ExerciseQuestion {
+  exerciseId String @map("exercise_id") @db.Uuid
+  questionId String @map("question_id") @db.Uuid
+  sortOrder  Int    @map("sort_order")
+
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([exerciseId, questionId])
+  @@index([questionId])
+  @@map("exercise_questions")
+}
+
+// -----------------------------------------------------------------------------
+// 3. VOCABULARY
+// -----------------------------------------------------------------------------
+
+model VocabularyWord {
+  id           String        @id @default(uuid()) @db.Uuid
+  lemma        String        @db.VarChar(120)
+  partOfSpeech PartOfSpeech  @map("part_of_speech")
+  levelId      String?       @map("level_id") @db.Uuid
+  frequencyRank Int?         @map("frequency_rank")
+  isAcademic   Boolean       @default(false) @map("is_academic") // IELTS academic word list
+  status       ContentStatus @default(DRAFT)
+  isDemo       Boolean       @default(false) @map("is_demo")
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  level          Level?             @relation(fields: [levelId], references: [id], onDelete: SetNull)
+  translations   WordTranslation[]
+  pronunciations Pronunciation[]
+  examples       WordExample[]
+  collocations   WordCollocation[]
+  relationsFrom  WordRelation[]     @relation("RelationFrom")
+  relationsTo    WordRelation[]     @relation("RelationTo")
+  lessons        LessonWord[]
+  listItems      VocabularyListItem[]
+  studentWords   StudentWord[]
+
+  @@unique([lemma, partOfSpeech])
+  @@index([levelId, status])
+  @@map("vocabulary_words")
+}
+
+model WordTranslation {
+  id          String  @id @default(uuid()) @db.Uuid
+  wordId      String  @map("word_id") @db.Uuid
+  locale      Locale
+  translation String  @db.VarChar(255)
+  definition  String? // simple-English or native-language definition
+  isPrimary   Boolean @default(true) @map("is_primary")
+
+  word VocabularyWord @relation(fields: [wordId], references: [id], onDelete: Cascade)
+
+  @@index([wordId, locale])
+  @@map("word_translations")
+}
+
+model Pronunciation {
+  id      String  @id @default(uuid()) @db.Uuid
+  wordId  String  @map("word_id") @db.Uuid
+  accent  String  @db.VarChar(10) // "UK" | "US"
+  ipa     String  @db.VarChar(120)
+  audioId String? @map("audio_id") @db.Uuid
+
+  word  VocabularyWord @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  audio AudioAsset?    @relation(fields: [audioId], references: [id], onDelete: SetNull)
+
+  @@unique([wordId, accent])
+  @@map("pronunciations")
+}
+
+model WordExample {
+  id            String  @id @default(uuid()) @db.Uuid
+  wordId        String  @map("word_id") @db.Uuid
+  sentence      String
+  translationUz String? @map("translation_uz")
+  translationRu String? @map("translation_ru")
+  sortOrder     Int     @default(0) @map("sort_order")
+
+  word VocabularyWord @relation(fields: [wordId], references: [id], onDelete: Cascade)
+
+  @@index([wordId])
+  @@map("word_examples")
+}
+
+model WordCollocation {
+  id      String @id @default(uuid()) @db.Uuid
+  wordId  String @map("word_id") @db.Uuid
+  phrase  String @db.VarChar(200)
+  example String?
+
+  word VocabularyWord @relation(fields: [wordId], references: [id], onDelete: Cascade)
+
+  @@index([wordId])
+  @@map("word_collocations")
+}
+
+/// Synonyms / antonyms / word families as a self-relation.
+model WordRelation {
+  fromId String           @map("from_id") @db.Uuid
+  toId   String           @map("to_id") @db.Uuid
+  type   WordRelationType
+
+  from VocabularyWord @relation("RelationFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to   VocabularyWord @relation("RelationTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@id([fromId, toId, type])
+  @@index([toId])
+  @@map("word_relations")
+}
+
+model VocabularyList {
+  id          String        @id @default(uuid()) @db.Uuid
+  slug        String        @unique @db.VarChar(120)
+  title       String        @db.VarChar(200)
+  description String?
+  level       CefrLevel?
+  isIelts     Boolean       @default(false) @map("is_ielts")
+  status      ContentStatus @default(DRAFT)
+
+  items VocabularyListItem[]
+
+  @@map("vocabulary_lists")
+}
+
+model VocabularyListItem {
+  listId    String @map("list_id") @db.Uuid
+  wordId    String @map("word_id") @db.Uuid
+  sortOrder Int    @map("sort_order")
+
+  list VocabularyList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  word VocabularyWord @relation(fields: [wordId], references: [id], onDelete: Cascade)
+
+  @@id([listId, wordId])
+  @@index([wordId])
+  @@map("vocabulary_list_items")
+}
+
+model LessonWord {
+  lessonId  String @map("lesson_id") @db.Uuid
+  wordId    String @map("word_id") @db.Uuid
+  sortOrder Int    @map("sort_order")
+
+  lesson Lesson         @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  word   VocabularyWord @relation(fields: [wordId], references: [id], onDelete: Cascade)
+
+  @@id([lessonId, wordId])
+  @@index([wordId])
+  @@map("lesson_words")
+}
+
+/// Per-student SRS state for a word (SM-2: repetitions, interval, ease factor).
+model StudentWord {
+  id             String            @id @default(uuid()) @db.Uuid
+  userId         String            @map("user_id") @db.Uuid
+  wordId         String            @map("word_id") @db.Uuid
+  status         StudentWordStatus @default(NEW)
+  repetitions    Int               @default(0)
+  intervalDays   Int               @default(0) @map("interval_days")
+  easeFactor     Decimal           @default(2.5) @map("ease_factor") @db.Decimal(4, 2)
+  lapses         Int               @default(0) // times forgotten → "difficult words"
+  isSaved        Boolean           @default(false) @map("is_saved")
+  firstLearnedAt DateTime?         @map("first_learned_at") @db.Timestamptz(6)
+  lastReviewedAt DateTime?         @map("last_reviewed_at") @db.Timestamptz(6)
+  nextReviewAt   DateTime?         @map("next_review_at") @db.Timestamptz(6)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  word VocabularyWord @relation(fields: [wordId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, wordId])
+  @@index([userId, nextReviewAt])
+  @@index([userId, status])
+  @@map("student_words")
+}
+
+// -----------------------------------------------------------------------------
+// 4. GRAMMAR, READING, LISTENING, SPEAKING, WRITING CONTENT
+// -----------------------------------------------------------------------------
+
+model GrammarTopic {
+  id            String        @id @default(uuid()) @db.Uuid
+  slug          String        @unique @db.VarChar(120)
+  title         String        @db.VarChar(200)
+  levelId       String        @map("level_id") @db.Uuid
+  summary       String?
+  explanationEn String?       @map("explanation_en") // markdown
+  explanationUz String?       @map("explanation_uz")
+  explanationRu String?       @map("explanation_ru")
+  /// [{ form: "S + V(s)", note: "..." }]
+  rules         Json?
+  /// [{ en: "...", uz: "...", ru: "..." }]
+  examples      Json?
+  /// [{ wrong: "...", right: "...", why_uz: "...", why_ru: "..." }]
+  commonMistakes Json?        @map("common_mistakes")
+  sortOrder     Int           @default(0) @map("sort_order")
+  status        ContentStatus @default(DRAFT)
+  isDemo        Boolean       @default(false) @map("is_demo")
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  level     Level           @relation(fields: [levelId], references: [id], onDelete: Restrict)
+  exercises Exercise[]
+  lessons   LessonGrammar[]
+
+  @@index([levelId, sortOrder])
+  @@map("grammar_topics")
+}
+
+model LessonGrammar {
+  lessonId       String @map("lesson_id") @db.Uuid
+  grammarTopicId String @map("grammar_topic_id") @db.Uuid
+
+  lesson       Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  grammarTopic GrammarTopic @relation(fields: [grammarTopicId], references: [id], onDelete: Cascade)
+
+  @@id([lessonId, grammarTopicId])
+  @@index([grammarTopicId])
+  @@map("lesson_grammar")
+}
+
+/// All audio files (cloud storage). `licenseStatus` decides whether it may be streamed.
+model AudioAsset {
+  id               String        @id @default(uuid()) @db.Uuid
+  storageKey       String        @unique @map("storage_key") // s3/r2 object key, never a public URL
+  mimeType         String        @map("mime_type") @db.VarChar(50)
+  durationSec      Int?          @map("duration_sec")
+  sizeBytes        Int?          @map("size_bytes")
+  transcript       String?
+  transcriptAllowed Boolean      @default(true) @map("transcript_allowed")
+  licenseStatus    LicenseStatus @default(ORIGINAL) @map("license_status")
+  source           String?       // "TTS", "studio recording", publisher name...
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  lessonContents LessonContent[]
+  questions      Question[]
+  pronunciations Pronunciation[]
+  listenings     ListeningTask[]
+
+  @@map("audio_assets")
+}
+
+model ReadingPassage {
+  id         String        @id @default(uuid()) @db.Uuid
+  lessonId   String?       @map("lesson_id") @db.Uuid
+  title      String        @db.VarChar(200)
+  body       String
+  level      CefrLevel
+  wordCount  Int           @map("word_count")
+  isIelts    Boolean       @default(false) @map("is_ielts")
+  source     String?
+  status     ContentStatus @default(DRAFT)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  lesson    Lesson?    @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  exercises Exercise[]
+
+  @@index([level, status])
+  @@index([lessonId])
+  @@map("reading_passages")
+}
+
+model ListeningTask {
+  id        String        @id @default(uuid()) @db.Uuid
+  lessonId  String?       @map("lesson_id") @db.Uuid
+  audioId   String        @map("audio_id") @db.Uuid
+  title     String        @db.VarChar(200)
+  level     CefrLevel
+  isIelts   Boolean       @default(false) @map("is_ielts")
+  maxPlays  Int?          @map("max_plays") // null = unlimited (practice); 1 for exam mode
+  status    ContentStatus @default(DRAFT)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  lesson    Lesson?    @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  audio     AudioAsset @relation(fields: [audioId], references: [id], onDelete: Restrict)
+  exercises Exercise[]
+
+  @@index([level, status])
+  @@index([lessonId])
+  @@index([audioId])
+  @@map("listening_tasks")
+}
+
+model SpeakingTask {
+  id            String        @id @default(uuid()) @db.Uuid
+  lessonId      String?       @map("lesson_id") @db.Uuid
+  title         String        @db.VarChar(200)
+  prompt        String
+  /// IELTS part 1/2/3 or null for general speaking
+  ieltsPart     Int?          @map("ielts_part")
+  cueCard       Json?         @map("cue_card") // Part 2 bullet points
+  level         CefrLevel
+  prepSeconds   Int           @default(0) @map("prep_seconds")
+  speakSeconds  Int           @default(60) @map("speak_seconds")
+  status        ContentStatus @default(DRAFT)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  lesson   Lesson?           @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  attempts SpeakingAttempt[]
+
+  @@index([level, ieltsPart])
+  @@index([lessonId])
+  @@map("speaking_tasks")
+}
+
+model WritingTask {
+  id         String        @id @default(uuid()) @db.Uuid
+  lessonId   String?       @map("lesson_id") @db.Uuid
+  title      String        @db.VarChar(200)
+  prompt     String
+  /// SENTENCE | PARAGRAPH | EMAIL | ESSAY | IELTS_TASK1 | IELTS_TASK2
+  kind       String        @db.VarChar(30)
+  level      CefrLevel
+  minWords   Int           @default(0) @map("min_words")
+  timeLimitMin Int?        @map("time_limit_min")
+  imageUrl   String?       @map("image_url") // IELTS Task 1 chart
+  rubric     Json?
+  status     ContentStatus @default(DRAFT)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  lesson      Lesson?             @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  submissions WritingSubmission[]
+
+  @@index([level, kind])
+  @@index([lessonId])
+  @@map("writing_tasks")
+}
+
+// -----------------------------------------------------------------------------
+// 5. STUDENT LEARNING ACTIVITY & PROGRESS
+// -----------------------------------------------------------------------------
+
+model Enrollment {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  courseId    String    @map("course_id") @db.Uuid
+  enrolledAt  DateTime  @default(now()) @map("enrolled_at") @db.Timestamptz(6)
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(6)
+  isActive    Boolean   @default(true) @map("is_active")
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([courseId])
+  @@map("enrollments")
+}
+
+model LessonProgress {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  lessonId        String    @map("lesson_id") @db.Uuid
+  progressPercent Int       @default(0) @map("progress_percent")
+  score           Decimal?  @db.Decimal(5, 2)
+  timeSpentSec    Int       @default(0) @map("time_spent_sec")
+  startedAt       DateTime  @default(now()) @map("started_at") @db.Timestamptz(6)
+  lastActivityAt  DateTime  @default(now()) @map("last_activity_at") @db.Timestamptz(6)
+  completedAt     DateTime? @map("completed_at") @db.Timestamptz(6)
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId, lastActivityAt])
+  @@index([lessonId])
+  @@map("lesson_progress")
+}
+
+model ExerciseAttempt {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  exerciseId  String   @map("exercise_id") @db.Uuid
+  answers     Json
+  correct     Int
+  total       Int
+  scorePct    Decimal  @map("score_pct") @db.Decimal(5, 2)
+  durationSec Int?     @map("duration_sec")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([exerciseId])
+  @@map("exercise_attempts")
+}
+
+/// A focused study session, measured server-side (start/heartbeat/end). Source of study minutes.
+model StudySession {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  activity    String    @db.VarChar(40) // lesson, vocabulary, exam, ai_chat, ...
+  refId       String?   @map("ref_id") @db.VarChar(64)
+  startedAt   DateTime  @map("started_at") @db.Timestamptz(6)
+  endedAt     DateTime? @map("ended_at") @db.Timestamptz(6)
+  activeSec   Int       @default(0) @map("active_sec") // excludes idle time
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startedAt])
+  @@map("study_sessions")
+}
+
+/// Daily rollup per student (in the student's timezone) — powers streak, goals and charts cheaply.
+model DailyActivity {
+  userId           String   @map("user_id") @db.Uuid
+  date             DateTime @db.Date
+  minutes          Int      @default(0)
+  lessonsCompleted Int      @default(0) @map("lessons_completed")
+  wordsLearned     Int      @default(0) @map("words_learned")
+  wordsReviewed    Int      @default(0) @map("words_reviewed")
+  xp               Int      @default(0)
+  goalMet          Boolean  @default(false) @map("goal_met")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, date])
+  @@map("daily_activity")
+}
+
+/// Rolling 0–100 mastery per skill, recalculated from exercises/exams.
+model SkillScore {
+  userId    String   @map("user_id") @db.Uuid
+  skill     Skill
+  score     Int      @default(0)
+  samples   Int      @default(0)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, skill])
+  @@map("skill_scores")
+}
+
+model Bookmark {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  bookId    String?  @map("book_id") @db.Uuid
+  lessonId  String?  @map("lesson_id") @db.Uuid
+  label     String?  @db.VarChar(120)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book   Book?   @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  lesson Lesson? @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("bookmarks")
+}
+
+model Note {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  lessonId  String?  @map("lesson_id") @db.Uuid
+  body      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson? @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([userId, lessonId])
+  @@map("notes")
+}
+
+// -----------------------------------------------------------------------------
+// 6. EXAMS (internal, placement, CEFR, IELTS, Cambridge)
+// -----------------------------------------------------------------------------
+
+model Exam {
+  id              String        @id @default(uuid()) @db.Uuid
+  slug            String        @unique @db.VarChar(120)
+  title           String        @db.VarChar(200)
+  family          ExamFamily
+  type            ExamType
+  levelId         String?       @map("level_id") @db.Uuid
+  unitId          String?       @map("unit_id") @db.Uuid
+  timeLimitMin    Int?          @map("time_limit_min")
+  passScorePct    Int?          @map("pass_score_pct")
+  randomize       Boolean       @default(false)
+  maxAttempts     Int?          @map("max_attempts")
+  instructions    String?
+  status          ContentStatus @default(DRAFT)
+  isDemo          Boolean       @default(false) @map("is_demo")
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  level       Level?        @relation(fields: [levelId], references: [id], onDelete: SetNull)
+  unit        Unit?         @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  sections    ExamSection[]
+  attempts    ExamAttempt[]
+  schedules   ExamSchedule[]
+
+  @@index([family, type])
+  @@index([levelId])
+  @@index([unitId])
+  @@map("exams")
+}
+
+model ExamSection {
+  id           String  @id @default(uuid()) @db.Uuid
+  examId       String  @map("exam_id") @db.Uuid
+  title        String  @db.VarChar(200)
+  skill        Skill
+  sortOrder    Int     @map("sort_order")
+  timeLimitMin Int?    @map("time_limit_min")
+  /// When set, draw N random questions from the bank using `drawFilter` instead of fixed list.
+  drawCount    Int?    @map("draw_count")
+  drawFilter   Json?   @map("draw_filter")
+  readingId    String? @map("reading_id") @db.Uuid
+  listeningId  String? @map("listening_id") @db.Uuid
+
+  exam      Exam                  @relation(fields: [examId], references: [id], onDelete: Cascade)
+  questions ExamSectionQuestion[]
+
+  @@index([examId, sortOrder])
+  @@map("exam_sections")
+}
+
+model ExamSectionQuestion {
+  sectionId  String @map("section_id") @db.Uuid
+  questionId String @map("question_id") @db.Uuid
+  sortOrder  Int    @map("sort_order")
+
+  section  ExamSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  question Question    @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@id([sectionId, questionId])
+  @@index([questionId])
+  @@map("exam_section_questions")
+}
+
+/// Teacher/admin schedules an exam for a class or for everyone ("Upcoming exams" on dashboard).
+model ExamSchedule {
+  id          String   @id @default(uuid()) @db.Uuid
+  examId      String   @map("exam_id") @db.Uuid
+  classId     String?  @map("class_id") @db.Uuid
+  opensAt     DateTime @map("opens_at") @db.Timestamptz(6)
+  closesAt    DateTime @map("closes_at") @db.Timestamptz(6)
+
+  exam  Exam   @relation(fields: [examId], references: [id], onDelete: Cascade)
+  class Class? @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@index([opensAt])
+  @@index([classId])
+  @@map("exam_schedules")
+}
+
+model ExamAttempt {
+  id           String        @id @default(uuid()) @db.Uuid
+  userId       String        @map("user_id") @db.Uuid
+  examId       String        @map("exam_id") @db.Uuid
+  status       AttemptStatus @default(IN_PROGRESS)
+  /// Frozen list of question ids actually served (randomization is reproducible for review).
+  questionOrder Json         @map("question_order")
+  startedAt    DateTime      @default(now()) @map("started_at") @db.Timestamptz(6)
+  deadlineAt   DateTime?     @map("deadline_at") @db.Timestamptz(6)
+  submittedAt  DateTime?     @map("submitted_at") @db.Timestamptz(6)
+  rawScore     Decimal?      @map("raw_score") @db.Decimal(7, 2)
+  maxScore     Decimal?      @map("max_score") @db.Decimal(7, 2)
+  scorePct     Decimal?      @map("score_pct") @db.Decimal(5, 2)
+  passed       Boolean?
+  /// Estimated CEFR result (placement / CEFR exams). Never shown as an official certificate.
+  estimatedCefr CefrLevel?   @map("estimated_cefr")
+
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exam       Exam              @relation(fields: [examId], references: [id], onDelete: Restrict)
+  answers    ExamAnswer[]
+  ielts      IeltsAssessment?
+
+  @@index([userId, examId])
+  @@index([examId, status])
+  @@map("exam_attempts")
+}
+
+model ExamAnswer {
+  id         String   @id @default(uuid()) @db.Uuid
+  attemptId  String   @map("attempt_id") @db.Uuid
+  questionId String   @map("question_id") @db.Uuid
+  response   Json
+  isCorrect  Boolean? @map("is_correct") // null = needs human/AI grading
+  points     Decimal? @db.Decimal(6, 2)
+  answeredAt DateTime @default(now()) @map("answered_at") @db.Timestamptz(6)
+
+  attempt  ExamAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question    @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@unique([attemptId, questionId])
+  @@index([questionId])
+  @@map("exam_answers")
+}
+
+/// IELTS band ESTIMATES (separate scale from CEFR on purpose). Not official results.
+model IeltsAssessment {
+  id            String   @id @default(uuid()) @db.Uuid
+  attemptId     String   @unique @map("attempt_id") @db.Uuid
+  listeningBand Decimal? @map("listening_band") @db.Decimal(2, 1)
+  readingBand   Decimal? @map("reading_band") @db.Decimal(2, 1)
+  writingBand   Decimal? @map("writing_band") @db.Decimal(2, 1)
+  speakingBand  Decimal? @map("speaking_band") @db.Decimal(2, 1)
+  overallBand   Decimal? @map("overall_band") @db.Decimal(2, 1)
+  criteria      Json?    // TR/TA, CC, LR, GRA, FC, P sub-scores
+  isEstimate    Boolean  @default(true) @map("is_estimate")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  attempt ExamAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@map("ielts_assessments")
+}
+
+// -----------------------------------------------------------------------------
+// 7. PRODUCTIVE SKILLS SUBMISSIONS + AI FEEDBACK (with teacher review)
+// -----------------------------------------------------------------------------
+
+model WritingSubmission {
+  id          String           @id @default(uuid()) @db.Uuid
+  userId      String           @map("user_id") @db.Uuid
+  taskId      String           @map("task_id") @db.Uuid
+  text        String
+  wordCount   Int              @map("word_count")
+  status      SubmissionStatus @default(DRAFT)
+  submittedAt DateTime?        @map("submitted_at") @db.Timestamptz(6)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task     WritingTask  @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  feedback AiFeedback[]
+
+  @@index([userId, createdAt])
+  @@index([taskId])
+  @@map("writing_submissions")
+}
+
+model SpeakingAttempt {
+  id            String           @id @default(uuid()) @db.Uuid
+  userId        String           @map("user_id") @db.Uuid
+  taskId        String?          @map("task_id") @db.Uuid
+  audioKey      String?          @map("audio_key") // private storage key; deleted per retention policy
+  transcript    String?
+  durationSec   Int?             @map("duration_sec")
+  status        SubmissionStatus @default(SUBMITTED)
+  audioExpiresAt DateTime?       @map("audio_expires_at") @db.Timestamptz(6)
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task     SpeakingTask? @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  feedback AiFeedback[]
+
+  @@index([userId, createdAt])
+  @@index([taskId])
+  @@index([audioExpiresAt])
+  @@map("speaking_attempts")
+}
+
+model AiFeedback {
+  id                 String               @id @default(uuid()) @db.Uuid
+  writingId          String?              @map("writing_id") @db.Uuid
+  speakingId         String?              @map("speaking_id") @db.Uuid
+  model              String               @db.VarChar(80)
+  promptVersion      String               @map("prompt_version") @db.VarChar(40)
+  summary            String
+  /// { corrections: [...], criteria: {...}, vocabulary: [...], estimatedBand?: 6.5 }
+  details            Json
+  estimatedScore     Decimal?             @map("estimated_score") @db.Decimal(4, 1)
+  reviewStatus       FeedbackReviewStatus @default(PENDING) @map("review_status")
+  reviewerId         String?              @map("reviewer_id") @db.Uuid
+  reviewerNote       String?              @map("reviewer_note")
+  adjustedScore      Decimal?             @map("adjusted_score") @db.Decimal(4, 1)
+  reviewedAt         DateTime?            @map("reviewed_at") @db.Timestamptz(6)
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  writing  WritingSubmission? @relation(fields: [writingId], references: [id], onDelete: Cascade)
+  speaking SpeakingAttempt?   @relation(fields: [speakingId], references: [id], onDelete: Cascade)
+  reviewer User?              @relation("FeedbackReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([writingId])
+  @@index([speakingId])
+  @@index([reviewStatus, createdAt])
+  @@map("ai_feedback")
+}
+
+// -----------------------------------------------------------------------------
+// 8. AI TEACHER
+// -----------------------------------------------------------------------------
+
+model AiConversation {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  agent     AiAgent  @default(GENERAL_TUTOR)
+  title     String?  @db.VarChar(200)
+  /// Context the conversation is anchored to (lesson id, grammar topic id...).
+  contextType String? @map("context_type") @db.VarChar(40)
+  contextId   String? @map("context_id") @db.VarChar(64)
+  isVoice   Boolean  @default(false) @map("is_voice")
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages AiMessage[]
+
+  @@index([userId, updatedAt])
+  @@map("ai_conversations")
+}
+
+model AiMessage {
+  id               String        @id @default(uuid()) @db.Uuid
+  conversationId   String        @map("conversation_id") @db.Uuid
+  role             AiMessageRole
+  content          String
+  /// structured payload: generated exercise, corrections, audio key, etc.
+  data             Json?
+  promptTokens     Int?          @map("prompt_tokens")
+  completionTokens Int?          @map("completion_tokens")
+  flagged          Boolean       @default(false) // moderation hit
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  conversation AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("ai_messages")
+}
+
+/// Daily per-user usage, used to enforce plan limits and track cost.
+model AiUsage {
+  userId       String   @map("user_id") @db.Uuid
+  date         DateTime @db.Date
+  messages     Int      @default(0)
+  voiceSeconds Int      @default(0) @map("voice_seconds")
+  tokens       Int      @default(0)
+  costMicroUsd BigInt   @default(0) @map("cost_micro_usd")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, date])
+  @@map("ai_usage")
+}
+
+/// Long-term learner memory for the AI (weak topics, recurring mistakes). Small, curated facts —
+/// not raw chat logs — so the student can view and delete them (privacy).
+model LearnerMemory {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  kind      String   @db.VarChar(40) // weak_topic, mistake_pattern, interest, goal
+  content   String
+  weight    Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, kind])
+  @@map("learner_memories")
+}
+
+// -----------------------------------------------------------------------------
+// 9. GAMIFICATION
+// -----------------------------------------------------------------------------
+
+/// Append-only XP ledger. Totals are SUM()s — no client can set XP directly.
+/// (sourceType, sourceId) is unique per user+reason to prevent double rewards.
+model XpEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  reason     XpReason
+  amount     Int
+  sourceType String   @map("source_type") @db.VarChar(40)
+  sourceId   String   @map("source_id") @db.VarChar(64)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, reason, sourceType, sourceId])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("xp_events")
+}
+
+model Achievement {
+  id          String  @id @default(uuid()) @db.Uuid
+  key         String  @unique @db.VarChar(80)
+  title       String  @db.VarChar(120)
+  description String
+  icon        String  @db.VarChar(60)
+  /// { type: "streak", days: 7 } | { type: "words_mastered", count: 500 } ...
+  criteria    Json
+  xpReward    Int     @default(0) @map("xp_reward")
+  isActive    Boolean @default(true) @map("is_active")
+
+  users UserAchievement[]
+
+  @@map("achievements")
+}
+
+model UserAchievement {
+  userId        String   @map("user_id") @db.Uuid
+  achievementId String   @map("achievement_id") @db.Uuid
+  earnedAt      DateTime @default(now()) @map("earned_at") @db.Timestamptz(6)
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@id([userId, achievementId])
+  @@index([achievementId])
+  @@map("user_achievements")
+}
+
+model Certificate {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  kind       String    @db.VarChar(40) // UNIT, LEVEL, COURSE
+  title      String    @db.VarChar(200)
+  level      CefrLevel?
+  verifyCode String    @unique @map("verify_code") @db.VarChar(20)
+  issuedAt   DateTime  @default(now()) @map("issued_at") @db.Timestamptz(6)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("certificates")
+}
+
+// -----------------------------------------------------------------------------
+// 10. TEACHING: classes, assignments
+// -----------------------------------------------------------------------------
+
+model Class {
+  id        String   @id @default(uuid()) @db.Uuid
+  teacherId String   @map("teacher_id") @db.Uuid
+  name      String   @db.VarChar(120)
+  level     CefrLevel?
+  joinCode  String   @unique @map("join_code") @db.VarChar(12)
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  teacher       User           @relation("ClassTeacher", fields: [teacherId], references: [id], onDelete: Restrict)
+  members       ClassMember[]
+  assignments   Assignment[]
+  examSchedules ExamSchedule[]
+  attendance    Attendance[]
+
+  @@index([teacherId])
+  @@map("classes")
+}
+
+model ClassMember {
+  classId  String   @map("class_id") @db.Uuid
+  userId   String   @map("user_id") @db.Uuid
+  joinedAt DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
+
+  class Class @relation(fields: [classId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([classId, userId])
+  @@index([userId])
+  @@map("class_members")
+}
+
+model Assignment {
+  id          String   @id @default(uuid()) @db.Uuid
+  classId     String   @map("class_id") @db.Uuid
+  createdById String   @map("created_by_id") @db.Uuid
+  title       String   @db.VarChar(200)
+  description String?
+  /// What to do: { type: "lesson" | "exercise" | "exam" | "writing" | "speaking", id: "..." }
+  target      Json
+  dueAt       DateTime? @map("due_at") @db.Timestamptz(6)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  class       Class                  @relation(fields: [classId], references: [id], onDelete: Cascade)
+  createdBy   User                   @relation("AssignmentCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  submissions AssignmentSubmission[]
+
+  @@index([classId, dueAt])
+  @@index([createdById])
+  @@map("assignments")
+}
+
+model AssignmentSubmission {
+  assignmentId String    @map("assignment_id") @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  completedAt  DateTime? @map("completed_at") @db.Timestamptz(6)
+  score        Decimal?  @db.Decimal(5, 2)
+  teacherNote  String?   @map("teacher_note")
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([assignmentId, userId])
+  @@index([userId])
+  @@map("assignment_submissions")
+}
+
+model Attendance {
+  id        String   @id @default(uuid()) @db.Uuid
+  classId   String   @map("class_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  date      DateTime @db.Date
+  present   Boolean
+  note      String?
+
+  class Class @relation(fields: [classId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, userId, date])
+  @@index([userId])
+  @@map("attendance")
+}
+
+// -----------------------------------------------------------------------------
+// 11. BILLING & NOTIFICATIONS
+// -----------------------------------------------------------------------------
+
+model Plan {
+  id               String  @id @default(uuid()) @db.Uuid
+  key              String  @unique @db.VarChar(40) // FREE, BASIC, PRO, IELTS_PRO, ACADEMY
+  name             String  @db.VarChar(80)
+  priceMonthlyUzs  Int     @map("price_monthly_uzs")
+  aiMessagesPerDay Int     @map("ai_messages_per_day")
+  aiVoiceMinPerDay Int     @map("ai_voice_min_per_day")
+  features         Json
+  isActive         Boolean @default(true) @map("is_active")
+
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+model Subscription {
+  id                 String             @id @default(uuid()) @db.Uuid
+  userId             String             @map("user_id") @db.Uuid
+  planId             String             @map("plan_id") @db.Uuid
+  status             SubscriptionStatus
+  currentPeriodStart DateTime           @map("current_period_start") @db.Timestamptz(6)
+  currentPeriodEnd   DateTime           @map("current_period_end") @db.Timestamptz(6)
+  cancelAtPeriodEnd  Boolean            @default(false) @map("cancel_at_period_end")
+  provider           String?            @db.VarChar(30) // click, payme, stripe
+  providerRef        String?            @map("provider_ref") @db.VarChar(120)
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan     Plan      @relation(fields: [planId], references: [id], onDelete: Restrict)
+  payments Payment[]
+
+  @@index([userId, status])
+  @@index([planId])
+  @@map("subscriptions")
+}
+
+model Payment {
+  id             String        @id @default(uuid()) @db.Uuid
+  userId         String        @map("user_id") @db.Uuid
+  subscriptionId String?       @map("subscription_id") @db.Uuid
+  amount         Int           // minor units (tiyin) — never floats for money
+  currency       String        @default("UZS") @db.Char(3)
+  status         PaymentStatus @default(PENDING)
+  provider       String        @db.VarChar(30)
+  providerTxnId  String?       @map("provider_txn_id") @db.VarChar(120)
+  paidAt         DateTime?     @map("paid_at") @db.Timestamptz(6)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  @@unique([provider, providerTxnId])
+  @@index([userId, createdAt])
+  @@map("payments")
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  type      NotificationType
+  title     String           @db.VarChar(200)
+  body      String
+  link      String?
+  readAt    DateTime?        @map("read_at") @db.Timestamptz(6)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}

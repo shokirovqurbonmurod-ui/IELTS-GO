@@ -1,0 +1,2 @@
+# Keep LF line endings on Windows too (prevents CRLF noise in shell scripts / Prisma migrations)
+* text=auto eol=lf

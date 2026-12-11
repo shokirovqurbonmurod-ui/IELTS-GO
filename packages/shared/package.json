@@ -1,0 +1,21 @@
+{
+  "name": "@ea/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared constants, Zod validators and API types used by web, mobile and api",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.json --outDir .test-dist && node --test .test-dist/**/*.test.js"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  }
+}
