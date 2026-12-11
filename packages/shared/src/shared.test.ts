@@ -52,3 +52,11 @@ test('SRS intervals grow on success and reset on failure', () => {
   assert.equal(failed.intervalDays, 1);
   assert.ok(failed.easeFactor < s.easeFactor);
 });
+
+import { monthlyPrice } from './plans';
+test('plan prices apply period discounts', () => {
+  assert.equal(monthlyPrice('PRO', 1), 149_000);
+  assert.equal(monthlyPrice('PRO', 3), 134_000);
+  assert.equal(monthlyPrice('IELTS_PRO', 12), 187_000);
+  assert.equal(monthlyPrice('FREE', 12), 0);
+});
