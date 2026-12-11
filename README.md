@@ -127,3 +127,14 @@ pnpm typecheck
 * Demo content must have `is_demo = true` and a `[DEMO]` label. Never seed demo data in production.
 * Copyrighted publisher material (e.g. Oxford *Solutions*) is **not** stored unless a licence exists — books are `REFERENCE_ONLY` records; our lessons, explanations and exercises are original.
 * Never put secrets in `NEXT_PUBLIC_*` variables or in client code.
+
+## First super admin
+
+There are no built-in admin passwords on a real deployment. Create the owner account yourself
+(after `pnpm db:deploy` and `pnpm db:seed`), with credentials only you know:
+
+```bash
+ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='YourStrongPass123' ADMIN_NAME='Your Name' pnpm admin:create
+```
+
+Running it again resets that account's password and keeps the SUPER_ADMIN role.
