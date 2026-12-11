@@ -100,7 +100,7 @@ const uz: Dictionary = {
     'auth.locked': "Juda ko'p urinish. 15 daqiqadan so'ng qayta urinib ko'ring.",
     'auth.disabled': "Bu hisob o'chirilgan.",
     rateLimited: "Juda ko'p so'rov. Bir daqiqa kuting.",
-    network: "Serverga ulanib bo'lmadi. API ishlayotganini tekshiring.",
+    network: 'Xizmat vaqtincha ishlamayapti. Birozdan keyin qayta urinib ko‘ring.',
     unknown: "Xatolik yuz berdi. Qayta urinib ko'ring.",
     dashboardFailed: "Bosh sahifani yuklab bo'lmadi.",
   },

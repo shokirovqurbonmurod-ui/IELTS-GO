@@ -99,7 +99,7 @@ const en = {
     'auth.locked': 'Too many attempts. Please try again in 15 minutes.',
     'auth.disabled': 'This account is disabled.',
     rateLimited: 'Too many requests. Please wait a minute.',
-    network: 'Cannot reach the server. Check that the API is running.',
+    network: 'The service is temporarily unavailable. Please try again a little later.',
     unknown: 'Something went wrong. Please try again.',
     dashboardFailed: 'We could not load your dashboard.',
   },
