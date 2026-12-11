@@ -8,8 +8,8 @@ import { setLocaleCookieAction, updatePreferencesAction } from '@/app/actions';
 import { cn } from '@/lib/cn';
 
 function applyTheme(theme: ThemePreference) {
-  const dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.classList.toggle('dark', dark);
+  document.documentElement.classList.remove('light', 'dark', 'system');
+  document.documentElement.classList.add(theme);
   document.cookie = `ea_theme=${theme}; path=/; max-age=31536000; samesite=lax`;
 }
 

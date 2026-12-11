@@ -57,8 +57,8 @@ export function SettingsForm({ profile }: { profile: ProfilePrefs }) {
       });
       setStatus(res.ok ? 'saved' : 'error');
       if (res.ok) {
-        const dark = state.theme === 'dark' || (state.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-        document.documentElement.classList.toggle('dark', dark);
+        document.documentElement.classList.remove('light', 'dark', 'system');
+        document.documentElement.classList.add(state.theme);
       }
     });
 

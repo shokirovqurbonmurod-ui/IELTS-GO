@@ -1,7 +1,18 @@
 @import "tailwindcss";
 
 /* Class-based dark mode: <html class="dark"> */
-@custom-variant dark (&:where(.dark, .dark *));
+/* Theme: <html class="dark"> forces dark, <html class="system"> follows the OS.
+   Resolved on the server from the ea_theme cookie → no flash, no inline script. */
+@custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(.system, .system *) {
+      @slot;
+    }
+  }
+}
 
 /* =====================================================================
    ENGLISH ACADEMY — DESIGN TOKENS
@@ -52,6 +63,30 @@
   --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px -16px rgba(0, 0, 0, 0.6);
 }
 
+@media (prefers-color-scheme: dark) {
+  .system {
+    --bg: #070a14;
+    --bg-accent-1: rgba(79, 110, 247, 0.22);
+    --bg-accent-2: rgba(139, 92, 246, 0.18);
+    --surface: rgba(19, 24, 42, 0.62);
+    --surface-solid: #11162a;
+    --surface-muted: rgba(255, 255, 255, 0.04);
+    --line: rgba(255, 255, 255, 0.07);
+    --line-strong: rgba(255, 255, 255, 0.13);
+    --ink: #eef1fb;
+    --ink-soft: #a6aec6;
+    --ink-faint: #6b7391;
+    --brand: #6d87ff;
+    --brand-ink: #9db0ff;
+    --violet: #a78bfa;
+    --success: #34d399;
+    --warning: #fbbf24;
+    --danger: #fb7185;
+    --ring: rgba(109, 135, 255, 0.5);
+    --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px -16px rgba(0, 0, 0, 0.6);
+  }
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -85,6 +120,11 @@
   }
   html.dark {
     color-scheme: dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    html.system {
+      color-scheme: dark;
+    }
   }
   body {
     background-color: var(--bg);

@@ -21,18 +21,13 @@ export const viewport: Viewport = {
   ],
 };
 
-// Runs before paint: resolves "system" theme to avoid a light/dark flash.
-const themeScript = `(function(){try{var m=document.cookie.match(/(?:^|; )ea_theme=([^;]+)/);var t=m?m[1]:'system';var d=t==='dark'||(t==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);}catch(e){}})();`;
-
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { locale, t } = await getDictionary();
-  const theme = (await cookies()).get(THEME_COOKIE)?.value;
+  const stored = (await cookies()).get(THEME_COOKIE)?.value;
+  const theme = stored === 'light' || stored === 'dark' ? stored : 'system';
 
   return (
-    <html lang={locale} className={`${inter.variable} ${manrope.variable} ${theme === 'dark' ? 'dark' : ''}`} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
+    <html lang={locale} className={`${inter.variable} ${manrope.variable} ${theme}`} suppressHydrationWarning>
       <body className="min-h-dvh">
         <I18nProvider locale={locale} t={t}>
           {children}
