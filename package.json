@@ -4,7 +4,9 @@
   "version": "0.1.0",
   "description": "English Academy — AI-powered English learning ecosystem (A1 → C1, IELTS, CEFR, Cambridge)",
   "packageManager": "pnpm@10.28.0",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build:packages": "pnpm --filter @ea/shared build && pnpm --filter @ea/database build",
     "db:generate": "pnpm --filter @ea/database generate",
@@ -14,11 +16,11 @@
     "db:studio": "pnpm --filter @ea/database studio",
     "dev:api": "pnpm --filter @ea/api dev",
     "dev:web": "pnpm --filter @ea/web dev",
-    "dev": "pnpm build:packages && pnpm -r --parallel --filter @ea/api --filter @ea/web dev",
+    "dev": "pnpm build:packages && pnpm --parallel --filter @ea/api --filter @ea/web dev",
     "build": "pnpm build:packages && pnpm --filter @ea/api build && pnpm --filter @ea/web build",
     "test": "pnpm --filter @ea/shared test && pnpm --filter @ea/api test",
     "test:e2e": "pnpm --filter @ea/api test:e2e",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm build:packages && pnpm -r typecheck",
     "lint": "pnpm -r lint"
   }
 }
