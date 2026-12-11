@@ -6,6 +6,7 @@ import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { UsersModule } from './users/users.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
+import { PlacementModule } from './placement/placement.module.js';
 import { HealthController } from './health/health.controller.js';
 
 /**
@@ -21,6 +22,7 @@ import { HealthController } from './health/health.controller.js';
     AuthModule,
     UsersModule,
     DashboardModule,
+    PlacementModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

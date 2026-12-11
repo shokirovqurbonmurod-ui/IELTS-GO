@@ -132,6 +132,7 @@ export class DashboardService {
         currentLevel: profile.currentLevel,
         targetLevel: profile.targetLevel,
         placementCompleted: profile.placementCompletedAt !== null,
+        onboarded: profile.onboardedAt !== null,
       },
       dailyGoal: { goalMinutes: profile.dailyGoalMinutes, minutesToday, completed: minutesToday >= profile.dailyGoalMinutes },
       streak: computeStreak(days, today),

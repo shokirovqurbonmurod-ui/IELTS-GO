@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { Check } from 'lucide-react';
 import {
-  CEFR_LEVELS, CEFR_LEVEL_NAMES, DAILY_GOAL_OPTIONS, LOCALES, LOCALE_LABELS,
+  CEFR_LEVELS, DAILY_GOAL_OPTIONS, LOCALES, LOCALE_LABELS,
   type CefrLevel, type Locale, type ThemePreference,
 } from '@ea/shared';
 import { useI18n } from '@/i18n/client';
@@ -16,6 +16,7 @@ export interface ProfilePrefs {
   locale: Locale;
   theme: ThemePreference;
   dailyGoalMinutes: number;
+  dailyWordGoal: number;
   targetLevel: CefrLevel | null;
 }
 
@@ -53,6 +54,7 @@ export function SettingsForm({ profile }: { profile: ProfilePrefs }) {
         locale: state.locale,
         theme: state.theme,
         dailyGoalMinutes: state.dailyGoalMinutes,
+        dailyWordGoal: state.dailyWordGoal,
         ...(state.targetLevel ? { targetLevel: state.targetLevel } : {}),
       });
       setStatus(res.ok ? 'saved' : 'error');
@@ -93,12 +95,28 @@ export function SettingsForm({ profile }: { profile: ProfilePrefs }) {
         />
       </div>
       <div className="space-y-2">
+        <label htmlFor="daily-words" className="flex items-baseline justify-between text-sm font-semibold">
+          {t.onboarding.wordsLabel}
+          <span className="font-display text-xl font-bold tabular-nums text-brand">{state.dailyWordGoal}</span>
+        </label>
+        <input
+          id="daily-words"
+          type="range"
+          min={10}
+          max={100}
+          step={5}
+          value={state.dailyWordGoal}
+          onChange={(e) => setState({ ...state, dailyWordGoal: Number(e.target.value) })}
+          className="w-full accent-[var(--brand)]"
+        />
+      </div>
+      <div className="space-y-2">
         <p className="text-sm font-semibold">{t.settings.targetLevel}</p>
         <Segmented
           label={t.settings.targetLevel}
           value={state.targetLevel ?? ('' as CefrLevel)}
           onChange={(targetLevel) => setState({ ...state, targetLevel })}
-          options={CEFR_LEVELS.map((l) => ({ value: l, label: `${l} · ${CEFR_LEVEL_NAMES[l]}` }))}
+          options={CEFR_LEVELS.map((l) => ({ value: l, label: `${l} · ${t.onboarding.cefr[l]}` }))}
         />
       </div>
       <div className="flex items-center gap-3 border-t border-line pt-5">

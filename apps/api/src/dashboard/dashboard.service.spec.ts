@@ -4,7 +4,7 @@ import { DashboardService } from './dashboard.service.js';
 function fakePrisma(overrides: Record<string, unknown> = {}) {
   const empty = async () => [];
   const client = {
-    profile: { findUnique: async () => ({ userId: 'u1', fullName: 'Aziza Karimova', timezone: 'Asia/Tashkent', currentLevel: 'A1', targetLevel: 'B1', placementCompletedAt: null, dailyGoalMinutes: 20, dailyWordGoal: 50, locale: 'uz' }) },
+    profile: { findUnique: async () => ({ userId: 'u1', fullName: 'Aziza Karimova', timezone: 'Asia/Tashkent', currentLevel: 'A1', targetLevel: 'B1', placementCompletedAt: null, onboardedAt: null, dailyGoalMinutes: 20, dailyWordGoal: 50, locale: 'uz' }) },
     dailyActivity: {
       findMany: async () => [
         { date: new Date('2026-12-10T00:00:00Z'), minutes: 25, lessonsCompleted: 1, xp: 30, wordsLearned: 10 },

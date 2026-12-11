@@ -8,6 +8,8 @@ export interface DashboardResponse {
     currentLevel: CefrLevel | null;
     targetLevel: CefrLevel | null;
     placementCompleted: boolean;
+    /** False until the onboarding questions (goal, target, daily words) are answered. */
+    onboarded: boolean;
   };
   dailyGoal: {
     goalMinutes: number;

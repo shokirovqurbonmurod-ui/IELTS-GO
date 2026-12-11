@@ -31,6 +31,15 @@ enum CefrLevel {
   C1
 }
 
+/// Why the learner is studying (chosen during onboarding).
+enum LearningGoal {
+  IELTS
+  GENERAL
+  CEFR_EXAM
+  CAMBRIDGE
+  STUDY_WORK
+}
+
 enum Locale {
   en
   uz
@@ -312,6 +321,8 @@ model Profile {
   dailyGoalMinutes    Int             @default(20) @map("daily_goal_minutes")
   dailyWordGoal       Int             @default(50) @map("daily_word_goal")
   placementCompletedAt DateTime?      @map("placement_completed_at") @db.Timestamptz(6)
+  learningGoal        LearningGoal?   @map("learning_goal")
+  onboardedAt         DateTime?       @map("onboarded_at") @db.Timestamptz(6)
   updatedAt           DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

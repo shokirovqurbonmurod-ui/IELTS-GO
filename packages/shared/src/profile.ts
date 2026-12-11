@@ -10,6 +10,7 @@ export const updatePreferencesSchema = z
       .int()
       .refine((v) => (DAILY_GOAL_OPTIONS as readonly number[]).includes(v), 'dailyGoal.invalid'),
     targetLevel: z.enum(CEFR_LEVELS),
+    dailyWordGoal: z.number().int().min(10, 'dailyWords.invalid').max(100, 'dailyWords.invalid'),
   })
   .partial()
   .refine((o) => Object.keys(o).length > 0, 'preferences.empty');

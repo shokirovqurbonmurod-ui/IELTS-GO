@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import {
   ArrowRight, BookMarked, CalendarClock, Compass, Flame, Info, PlayCircle, Sparkles, Star, Target, TrendingUp, Trophy, Zap,
 } from 'lucide-react';
-import { CEFR_LEVEL_NAMES, type DashboardResponse } from '@ea/shared';
+import type { DashboardResponse } from '@ea/shared';
 import { apiFetch } from '@/lib/api';
 import { getDictionary } from '@/i18n';
 import { fmt } from '@/i18n/format';
@@ -25,6 +26,7 @@ function greetingKey(hour: number) {
 
 export default async function DashboardPage() {
   const [{ t, locale }, d] = await Promise.all([getDictionary(), apiFetch<DashboardResponse>('/dashboard')]);
+  if (!d.user.onboarded) redirect('/onboarding');
   const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Asia/Tashkent' }).format(new Date()));
   const goalPct = (d.dailyGoal.minutesToday / d.dailyGoal.goalMinutes) * 100;
   const lessonPct = d.lessons.totalInPath ? (d.lessons.completed / d.lessons.totalInPath) * 100 : 0;
@@ -58,7 +60,7 @@ export default async function DashboardPage() {
                 <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-sm font-medium backdrop-blur">
                   <Compass className="size-4" />
                   {t.dashboard.currentLevel}:{' '}
-                  <strong>{d.user.currentLevel ? `${d.user.currentLevel} · ${CEFR_LEVEL_NAMES[d.user.currentLevel]}` : t.dashboard.noLevel}</strong>
+                  <strong>{d.user.currentLevel ? `${d.user.currentLevel} · ${t.onboarding.cefr[d.user.currentLevel]}` : t.dashboard.noLevel}</strong>
                 </span>
                 {d.user.targetLevel && (
                   <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-sm font-medium backdrop-blur">
@@ -69,13 +71,16 @@ export default async function DashboardPage() {
               </div>
             </div>
             {!d.user.placementCompleted && (
-              <div className="rounded-2xl bg-white/12 p-4 backdrop-blur md:max-w-xs">
+              <Link
+                href="/placement"
+                className="group rounded-2xl bg-white/12 p-4 backdrop-blur transition-colors hover:bg-white/20 md:max-w-xs"
+              >
                 <p className="text-sm font-semibold">{t.dashboard.takePlacement}</p>
                 <p className="mt-0.5 text-xs text-white/75">{t.dashboard.placementHint}</p>
-                <span className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-white/20 px-2.5 py-1 text-xs font-semibold">
-                  {fmt(t.common.comingIn, { phase: 5 })}
+                <span className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-brand-ink">
+                  {t.placement.start} <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
                 </span>
-              </div>
+              </Link>
             )}
           </div>
         </section>

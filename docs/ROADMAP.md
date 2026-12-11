@@ -2,6 +2,18 @@
 
 Legend: ✅ done & tested · 🟡 schema ready, feature not built · ⬜ not started
 
+## Product stages (order agreed in `PRODUCT_DECISIONS.md`)
+1. ✅ **Landing**: Apple-glass landing in UZ/RU/EN, pricing from shared plan config, no invented stats.
+2. 🟡 **Platform interior + placement test**:
+   - ✅ Onboarding (goal → target level / IELTS band → daily words 10–100 + minutes), saved to the profile; new users are routed there after sign-up.
+   - ✅ Placement test v1: 40 original items (8 per level), staged A1→C1, 6 questions per level, pass mark 4/6, stops at the first failed level, 40-minute limit, server-side grading (answers never sent to the browser), resumable, retakeable; result stored as an *estimate* and sets `current_level`.
+   - ✅ Mobile bottom tab bar; daily-words setting in Settings; dashboard links to the test.
+   - ⬜ Telegram / Google / SMS login (needs bot token, Google OAuth client and SMS provider).
+   - ⬜ Listening/Speaking/Writing parts of the placement test (needs licensed audio + AI scoring, Stage 3+).
+3. ⬜ A1–C1 lessons (Solutions ↔ Murphy unit mapping, 70% unlock rule)
+4. ⬜ Books (only after the licence is confirmed)
+5. ⬜ Gamification · 6. ⬜ Payments · 7. ⬜ Admin / mentor / centre panels · 8. ⬜ Telegram bot
+
 ## Phase 1 — Foundation ✅
 - ✅ pnpm monorepo (`apps/api`, `apps/web`, `packages/shared`, `packages/database`)
 - ✅ Full PostgreSQL schema (≈60 tables), init migration with CHECK constraints, seed (reference + labelled demo data)

@@ -6,3 +6,4 @@ export * from './streak';
 export * from './srs';
 export * from './permissions';
 export * from './plans';
+export * from './placement';

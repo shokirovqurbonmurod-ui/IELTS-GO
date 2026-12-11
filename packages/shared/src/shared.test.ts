@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { computeStreak, addDays } from './streak';
 import { registerSchema, loginSchema } from './auth';
 import { scheduleReview, INITIAL_SRS_STATE } from './srs';
+import { estimatePlacement, nextPlacementLevel, onboardingSchema } from './placement';
+import type { CefrLevel } from './constants';
 
 test('addDays crosses month boundaries', () => {
   assert.equal(addDays('2026-03-01', -1), '2026-02-28');
@@ -59,4 +61,28 @@ test('plan prices apply period discounts', () => {
   assert.equal(monthlyPrice('PRO', 3), 134_000);
   assert.equal(monthlyPrice('IELTS_PRO', 12), 187_000);
   assert.equal(monthlyPrice('FREE', 12), 0);
+});
+
+const pb = (level: CefrLevel, correct: number) => ({ level, correct, total: 6 });
+
+test('placement starts at A1 and stops at the first failed block', () => {
+  assert.equal(nextPlacementLevel([]), 'A1');
+  assert.equal(nextPlacementLevel([pb('A1', 4)]), 'A2');
+  assert.equal(nextPlacementLevel([pb('A1', 6), pb('A2', 3)]), null);
+  assert.equal(nextPlacementLevel([pb('A1', 6), pb('A2', 6), pb('B1', 5), pb('B2', 4), pb('C1', 6)]), null);
+});
+
+test('placement estimates the highest consecutively passed level', () => {
+  assert.deepEqual(estimatePlacement([pb('A1', 2)]), { level: 'A1', starter: true, nextLevelProgressPct: 33, correct: 2, total: 6 });
+  assert.deepEqual(estimatePlacement([pb('A1', 5), pb('A2', 4), pb('B1', 3)]), { level: 'A2', starter: false, nextLevelProgressPct: 50, correct: 12, total: 18 });
+  assert.equal(estimatePlacement([pb('A1', 6), pb('A2', 6), pb('B1', 6), pb('B2', 6), pb('C1', 4)]).nextLevelProgressPct, 100);
+});
+
+test('onboarding validation: IELTS needs a band, daily words 10..100', () => {
+  const base = { goal: 'GENERAL', targetLevel: 'B2', dailyWordGoal: 50, dailyGoalMinutes: 20 };
+  assert.equal(onboardingSchema.safeParse(base).success, true);
+  assert.equal(onboardingSchema.safeParse({ ...base, goal: 'IELTS' }).success, false);
+  assert.equal(onboardingSchema.safeParse({ ...base, goal: 'IELTS', targetIeltsBand: 7 }).success, true);
+  assert.equal(onboardingSchema.safeParse({ ...base, dailyWordGoal: 5 }).success, false);
+  assert.equal(onboardingSchema.safeParse({ ...base, dailyWordGoal: 101 }).success, false);
 });

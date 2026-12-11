@@ -10,8 +10,9 @@
 import path from 'node:path';
 import { config as loadEnv } from 'dotenv';
 import * as argon2 from 'argon2';
-import { CEFR_LEVEL_NAMES, CEFR_LEVELS, ROLE_PERMISSIONS, PERMISSIONS, toLocalIsoDate, addDays } from '@ea/shared';
+import { CEFR_LEVEL_NAMES, CEFR_LEVELS, PLACEMENT_EXAM_SLUG, PLACEMENT_TIME_LIMIT_MIN, ROLE_PERMISSIONS, PERMISSIONS, toLocalIsoDate, addDays } from '@ea/shared';
 import { createPrismaClient } from '../src';
+import { PLACEMENT_V1 } from './content/placement-v1';
 
 loadEnv({ path: path.resolve(__dirname, '../../../.env') });
 
@@ -67,7 +68,7 @@ async function seedReferenceData() {
 
 async function upsertUser(email: string, fullName: string, roleNames: string[], passwordHash: string) {
   const roles = await prisma.role.findMany({ where: { name: { in: roleNames } } });
-  return prisma.user.upsert({
+  const user = await prisma.user.upsert({
     where: { email },
     update: {},
     create: {
@@ -78,6 +79,12 @@ async function upsertUser(email: string, fullName: string, roleNames: string[], 
       roles: { create: roles.map((r) => ({ roleId: r.id })) },
     },
   });
+  // Demo accounts skip onboarding so they land straight on the dashboard.
+  await prisma.profile.updateMany({
+    where: { userId: user.id, onboardedAt: null },
+    data: { onboardedAt: new Date(), learningGoal: 'IELTS', targetIeltsBand: 6.5 },
+  });
+  return user;
 }
 
 async function seedDemoData() {
@@ -255,8 +262,60 @@ async function seedDemoData() {
   }
 }
 
+/**
+ * Placement test (production content, original items). Idempotent: items are
+ * matched by their stable tag key and never rewritten once created.
+ */
+async function seedPlacement() {
+  const exam = await prisma.exam.upsert({
+    where: { slug: PLACEMENT_EXAM_SLUG },
+    update: { timeLimitMin: PLACEMENT_TIME_LIMIT_MIN, status: 'PUBLISHED' },
+    create: {
+      slug: PLACEMENT_EXAM_SLUG,
+      title: 'IELTS GO placement test v1',
+      family: 'PLACEMENT',
+      type: 'PLACEMENT',
+      timeLimitMin: PLACEMENT_TIME_LIMIT_MIN,
+      randomize: true,
+      status: 'PUBLISHED',
+      instructions: 'Staged A1→C1 test. Result is an estimate, not an official certificate.',
+    },
+  });
+  let created = 0;
+  for (const item of PLACEMENT_V1) {
+    const tag = `${PLACEMENT_EXAM_SLUG}:${item.key}`;
+    const exists = await prisma.question.findFirst({ where: { tags: { has: tag } }, select: { id: true } });
+    if (exists) continue;
+    await prisma.question.create({
+      data: {
+        type: 'MULTIPLE_CHOICE',
+        prompt: item.prompt,
+        data: item.passage ? { passage: item.passage } : undefined,
+        explanation: item.explanation,
+        skill: item.skill,
+        level: item.level,
+        difficulty: CEFR_LEVELS.indexOf(item.level) + 1,
+        tags: ['placement', PLACEMENT_EXAM_SLUG, tag],
+        status: 'PUBLISHED',
+        options: {
+          create: item.options.map((text, i) => ({
+            label: String.fromCharCode(65 + i),
+            text,
+            isCorrect: i === item.answer,
+            sortOrder: i,
+          })),
+        },
+      },
+    });
+    created++;
+  }
+  return { examId: exam.id, created };
+}
+
 async function main() {
   await seedReferenceData();
+  const placement = await seedPlacement();
+  console.log(`✔ Placement test ready (${placement.created} new items)`);
   console.log('✔ Reference data seeded (roles, permissions, levels, plans, achievements)');
   if (process.env.SEED_DEMO_DATA === 'true') {
     if (process.env.NODE_ENV === 'production') throw new Error('Refusing to seed demo data in production');

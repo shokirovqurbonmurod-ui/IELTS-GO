@@ -67,5 +67,6 @@ export async function registerAction(_: AuthFormState, form: FormData): Promise<
     return { errors: key === 'email.taken' ? { email: key } : { form: key }, values };
   }
   await setAuthCookies(res.tokens, res.user.locale);
-  redirect('/dashboard');
+  // New learners answer 3 onboarding questions, then take the placement test.
+  redirect('/onboarding');
 }

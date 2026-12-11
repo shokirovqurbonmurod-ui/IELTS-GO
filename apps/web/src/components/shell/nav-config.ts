@@ -1,5 +1,5 @@
 import {
-  BookMarked, BookOpen, Brain, ClipboardCheck, GraduationCap, Headphones, LayoutDashboard, Library,
+  BookMarked, BookOpen, Brain, ClipboardCheck, Gauge, GraduationCap, Headphones, LayoutDashboard, Library,
   Mic, PenLine, Route, Settings, Sparkles, Trophy, TrendingUp, Type,
 } from 'lucide-react';
 import type { Dictionary } from '@/i18n/dictionaries/en';
@@ -49,6 +49,7 @@ export const NAV: NavGroup[] = [
   {
     label: 'exams',
     items: [
+      { href: '/placement', label: 'placement', icon: Gauge },
       { href: '/exams', label: 'examCenter', icon: ClipboardCheck, phase: 5 },
       { href: '/ielts', label: 'ielts', icon: GraduationCap, phase: 5 },
     ],

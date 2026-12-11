@@ -1,6 +1,6 @@
-import { Body, Controller, Get, Patch } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { updatePreferencesSchema, type UpdatePreferencesDto } from '@ea/shared';
+import { onboardingSchema, updatePreferencesSchema, type OnboardingDto, type UpdatePreferencesDto } from '@ea/shared';
 import { CurrentUser, type RequestUser } from '../common/decorators.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { UsersService } from './users.service.js';
@@ -22,5 +22,14 @@ export class UsersController {
     @Body(new ZodValidationPipe(updatePreferencesSchema)) dto: UpdatePreferencesDto,
   ) {
     return this.users.updatePreferences(user.id, dto);
+  }
+
+  @Post('onboarding')
+  @HttpCode(200)
+  onboarding(
+    @CurrentUser() user: RequestUser,
+    @Body(new ZodValidationPipe(onboardingSchema)) dto: OnboardingDto,
+  ) {
+    return this.users.completeOnboarding(user.id, dto);
   }
 }
