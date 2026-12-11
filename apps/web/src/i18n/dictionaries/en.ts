@@ -1,6 +1,6 @@
 /** English is the source dictionary; uz/ru must match its shape (enforced by TypeScript). */
 const en = {
-  meta: { title: 'English Academy', tagline: 'From A1 to C1. One Platform. One Journey.' },
+  meta: { title: 'IELTS GO', tagline: 'Learn • Practice • Achieve — from A1 to C1 and IELTS.' },
   common: {
     loading: 'Loading…',
     retry: 'Try again',
@@ -63,7 +63,7 @@ const en = {
     signIn: 'Sign in',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
-    demoHint: 'Demo: student@demo.englishacademy.uz / Demo12345',
+    demoHint: 'Demo: student@demo.ieltsgo.uz / Demo12345',
     sideTitle: 'Your personal English ecosystem',
     sidePoints: [
       'Structured A1 → C1 curriculum',
@@ -145,7 +145,7 @@ const en = {
   },
   settings: {
     title: 'Settings',
-    subtitle: 'Personalise how English Academy looks and works for you.',
+    subtitle: 'Personalise how IELTS GO looks and works for you.',
     preferences: 'Preferences',
     languageHint: 'Changes the interface only. You always study English.',
     dailyGoal: 'Daily study goal',

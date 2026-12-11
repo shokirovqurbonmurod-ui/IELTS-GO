@@ -78,7 +78,7 @@ export function Sidebar() {
   return (
     <aside className="glass fixed inset-y-3 left-3 z-30 hidden w-64 flex-col rounded-[1.5rem] lg:flex">
       <div className="px-5 pb-5 pt-5">
-        <Link href="/dashboard" aria-label="English Academy">
+        <Link href="/dashboard" aria-label="IELTS GO">
           <Logo />
         </Link>
       </div>

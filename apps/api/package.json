@@ -2,7 +2,7 @@
   "name": "@ea/api",
   "version": "0.1.0",
   "private": true,
-  "description": "English Academy REST API (NestJS modular monolith)",
+  "description": "IELTS GO REST API (NestJS modular monolith)",
   "scripts": {
     "build": "nest build",
     "dev": "nest start --watch",

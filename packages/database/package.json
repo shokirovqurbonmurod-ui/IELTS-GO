@@ -2,7 +2,7 @@
   "name": "@ea/database",
   "version": "0.1.0",
   "private": true,
-  "description": "Prisma schema, migrations, seed and generated client for English Academy",
+  "description": "Prisma schema, migrations, seed and generated client for IELTS GO",
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",
   "scripts": {

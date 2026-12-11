@@ -13,8 +13,8 @@ import { JwtAuthGuard, PermissionsGuard } from './guards.js';
       global: true,
       useFactory: () => ({
         secret: env().JWT_ACCESS_SECRET,
-        signOptions: { issuer: 'english-academy', audience: 'english-academy-clients' },
-        verifyOptions: { issuer: 'english-academy', audience: 'english-academy-clients', algorithms: ['HS256'] },
+        signOptions: { issuer: 'ielts-go', audience: 'ielts-go-clients' },
+        verifyOptions: { issuer: 'ielts-go', audience: 'ielts-go-clients', algorithms: ['HS256'] },
       }),
     }),
   ],

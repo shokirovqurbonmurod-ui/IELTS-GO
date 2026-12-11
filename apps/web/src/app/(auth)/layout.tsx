@@ -12,8 +12,8 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
       <aside className="relative hidden overflow-hidden bg-brand-gradient p-12 text-white lg:flex lg:flex-col">
         <div className="pointer-events-none absolute -left-24 top-1/3 size-96 rounded-full bg-white/10 blur-3xl" aria-hidden />
         <div className="pointer-events-none absolute -right-24 -top-24 size-80 rounded-full bg-white/10 blur-3xl" aria-hidden />
-        <Link href="/" className="relative w-fit [&_span]:!text-white">
-          <Logo />
+        <Link href="/" className="relative w-fit">
+          <Logo onDark />
         </Link>
         <div className="relative mt-auto max-w-md">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-white/70">A1 → C1 · IELTS · CEFR</p>

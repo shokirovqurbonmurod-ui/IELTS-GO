@@ -18,7 +18,7 @@ export function configureApp(app: INestApplication) {
     const doc = SwaggerModule.createDocument(
       app,
       new DocumentBuilder()
-        .setTitle('English Academy API')
+        .setTitle('IELTS GO API')
         .setDescription('REST API for web, mobile, teacher and admin clients')
         .setVersion('0.1.0')
         .addBearerAuth()

@@ -10,7 +10,7 @@ const inter = Inter({ subsets: ['latin', 'latin-ext', 'cyrillic'], variable: '--
 const manrope = Manrope({ subsets: ['latin', 'latin-ext', 'cyrillic'], variable: '--font-manrope', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: { default: 'English Academy', template: '%s · English Academy' },
+  title: { default: 'IELTS GO', template: '%s · IELTS GO' },
   description: 'From A1 to C1. One Platform. One Journey. AI-powered English learning with IELTS, CEFR and Cambridge preparation.',
 };
 

@@ -1,5 +1,5 @@
 /**
- * English Academy seed.
+ * IELTS GO seed.
  *
  * 1. REFERENCE DATA (always, idempotent, production-safe):
  *    roles, permissions, CEFR levels, plans, achievements.
@@ -84,9 +84,9 @@ async function seedDemoData() {
   const password = process.env.DEMO_PASSWORD || 'Demo12345';
   const hash = await argon2.hash(password, { type: argon2.argon2id });
 
-  const student = await upsertUser('student@demo.englishacademy.uz', 'Demo Student', ['STUDENT'], hash);
-  await upsertUser('teacher@demo.englishacademy.uz', 'Demo Teacher', ['TEACHER'], hash);
-  await upsertUser('admin@demo.englishacademy.uz', 'Demo Admin', ['ADMIN'], hash);
+  const student = await upsertUser('student@demo.ieltsgo.uz', 'Demo Student', ['STUDENT'], hash);
+  await upsertUser('teacher@demo.ieltsgo.uz', 'Demo Teacher', ['TEACHER'], hash);
+  await upsertUser('admin@demo.ieltsgo.uz', 'Demo Admin', ['ADMIN'], hash);
 
   const a1 = await prisma.level.findUniqueOrThrow({ where: { code: 'A1' } });
   const a2 = await prisma.level.findUniqueOrThrow({ where: { code: 'A2' } });
@@ -116,7 +116,7 @@ async function seedDemoData() {
     create: {
       slug: 'demo-a1-foundations',
       title: '[DEMO] A1 Foundations',
-      description: 'Original English Academy demo course used to test the platform.',
+      description: 'Original IELTS GO demo course used to test the platform.',
       levelId: a1.id,
       status: 'PUBLISHED',
       isDemo: true,
@@ -261,7 +261,7 @@ async function main() {
   if (process.env.SEED_DEMO_DATA === 'true') {
     if (process.env.NODE_ENV === 'production') throw new Error('Refusing to seed demo data in production');
     await seedDemoData();
-    console.log('✔ Demo data seeded — accounts: student@ / teacher@ / admin@demo.englishacademy.uz');
+    console.log('✔ Demo data seeded — accounts: student@ / teacher@ / admin@demo.ieltsgo.uz');
   }
 }
 

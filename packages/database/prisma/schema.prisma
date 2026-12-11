@@ -91,7 +91,7 @@ enum BookCategory {
 
 /// Whether the platform is allowed to display the publisher's own material.
 enum LicenseStatus {
-  ORIGINAL          // created by English Academy — full rights
+  ORIGINAL          // created by IELTS GO — full rights
   LICENSED          // signed licence on file (see licence_reference)
   REFERENCE_ONLY    // metadata + mapping only; students use their own physical/official copy
   EXTERNAL_LINK     // link to an official publisher resource

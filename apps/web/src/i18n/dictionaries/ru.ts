@@ -1,7 +1,7 @@
 import type { Dictionary } from './en';
 
 const ru: Dictionary = {
-  meta: { title: 'English Academy', tagline: 'От A1 до C1. Одна платформа. Один путь.' },
+  meta: { title: 'IELTS GO', tagline: 'Учись • Практикуйся • Достигай — от A1 до C1 и IELTS.' },
   common: {
     loading: 'Загрузка…',
     retry: 'Повторить',
@@ -64,7 +64,7 @@ const ru: Dictionary = {
     signIn: 'Войти',
     showPassword: 'Показать пароль',
     hidePassword: 'Скрыть пароль',
-    demoHint: 'Демо: student@demo.englishacademy.uz / Demo12345',
+    demoHint: 'Демо: student@demo.ieltsgo.uz / Demo12345',
     sideTitle: 'Ваша личная экосистема английского',
     sidePoints: [
       'Структурированная программа A1 → C1',
@@ -146,7 +146,7 @@ const ru: Dictionary = {
   },
   settings: {
     title: 'Настройки',
-    subtitle: 'Настройте English Academy под себя.',
+    subtitle: 'Настройте IELTS GO под себя.',
     preferences: 'Предпочтения',
     languageHint: 'Меняется только интерфейс. Вы всегда изучаете английский.',
     dailyGoal: 'Цель занятий в день',

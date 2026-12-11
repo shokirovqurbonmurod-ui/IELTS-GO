@@ -1,4 +1,4 @@
-# English Academy
+# IELTS GO
 
 > **From A1 to C1. One Platform. One Journey.**
 > AI-powered English learning ecosystem: structured CEFR curriculum, book-linked lessons, AI teacher (UZ/RU/EN), IELTS · CEFR · Cambridge preparation, teacher & admin panels, web + mobile.
@@ -95,7 +95,7 @@ pnpm dev:api
 ```bash
 pnpm dev:web
 ```
-* Web: http://localhost:3000 — log in with **student@demo.englishacademy.uz / Demo12345** (demo account, also `teacher@…` and `admin@…`).
+* Web: http://localhost:3000 — log in with **student@demo.ieltsgo.uz / Demo12345** (demo account, also `teacher@…` and `admin@…`).
 * API docs (Swagger): http://localhost:4000/api/docs · health: http://localhost:4000/api/v1/health
 * Database GUI: `pnpm db:studio`
 

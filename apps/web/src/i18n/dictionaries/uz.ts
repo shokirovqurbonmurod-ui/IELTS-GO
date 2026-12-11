@@ -1,7 +1,7 @@
 import type { Dictionary } from './en';
 
 const uz: Dictionary = {
-  meta: { title: 'English Academy', tagline: "A1 dan C1 gacha. Bitta platforma. Bitta yo'l." },
+  meta: { title: 'IELTS GO', tagline: "O'rgan • Mashq qil • Erish — A1 dan C1 va IELTS gacha." },
   common: {
     loading: 'Yuklanmoqda…',
     retry: 'Qayta urinish',
@@ -64,7 +64,7 @@ const uz: Dictionary = {
     signIn: 'Kirish',
     showPassword: "Parolni ko'rsatish",
     hidePassword: 'Parolni yashirish',
-    demoHint: 'Demo: student@demo.englishacademy.uz / Demo12345',
+    demoHint: 'Demo: student@demo.ieltsgo.uz / Demo12345',
     sideTitle: 'Shaxsiy ingliz tili ekotizimingiz',
     sidePoints: [
       "A1 → C1 tizimli o'quv dasturi",
@@ -146,7 +146,7 @@ const uz: Dictionary = {
   },
   settings: {
     title: 'Sozlamalar',
-    subtitle: "English Academy'ni o'zingizga moslang.",
+    subtitle: "IELTS GO'ni o'zingizga moslang.",
     preferences: 'Afzalliklar',
     languageHint: 'Faqat interfeys tili o‘zgaradi. Siz doim ingliz tilini o‘rganasiz.',
     dailyGoal: 'Kunlik o‘qish maqsadi',

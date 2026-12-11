@@ -26,20 +26,21 @@ export function Skeleton({ className }: { className?: string }) {
   return <div className={cn('animate-pulse rounded-xl bg-surface-muted', className)} aria-hidden />;
 }
 
-export function Logo({ className, withText = true }: { className?: string; withText?: boolean }) {
+export function Logo({ className, withText = true, onDark = false }: { className?: string; withText?: boolean; onDark?: boolean }) {
+  if (!withText) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src="/icon.png" alt="IELTS GO" width={36} height={36} className={cn('size-9', className)} />;
+  }
+  if (onDark) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src="/logo-dark.png" alt="IELTS GO — Learn • Practice • Achieve" width={1540} height={368} className={cn('h-12 w-auto', className)} />;
+  }
   return (
-    <span className={cn('inline-flex items-center gap-2.5', className)}>
-      <span className="grid size-9 place-items-center rounded-xl bg-brand-gradient text-white shadow-[0_6px_16px_-6px_var(--brand)]">
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M4 19V7l8-4 8 4v12" />
-          <path d="M9 19v-6h6v6" />
-        </svg>
-      </span>
-      {withText && (
-        <span className="font-display text-[17px] font-bold tracking-tight text-ink">
-          English<span className="text-gradient">Academy</span>
-        </span>
-      )}
+    <span className={cn('inline-flex items-center', className)}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo.png" alt="IELTS GO — Learn • Practice • Achieve" width={1540} height={368} className="h-10 w-auto dark:hidden" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo-dark.png" alt="" aria-hidden width={1540} height={368} className="hidden h-10 w-auto dark:block" />
     </span>
   );
 }
