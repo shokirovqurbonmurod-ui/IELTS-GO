@@ -23,6 +23,7 @@ export const PERMISSIONS = {
   ANALYTICS_VIEW: 'analytics.view',
   AUDIT_VIEW: 'audit.view',
   SETTINGS_MANAGE: 'settings.manage',
+  MARKETING_MANAGE: 'marketing.manage',
 } as const;
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 
@@ -45,11 +46,28 @@ const ADMIN: PermissionKey[] = [
   P.ANALYTICS_VIEW,
   P.AUDIT_VIEW,
   P.AI_SETTINGS_MANAGE,
+  P.MARKETING_MANAGE,
 ];
 
 export const ROLE_PERMISSIONS: Record<RoleName, PermissionKey[]> = {
   STUDENT,
   TEACHER,
+  // Mentor: checks writing/speaking, runs groups, attendance and homework.
+  MENTOR: TEACHER,
+  // Curator: follows learners' progress and groups, no grading.
+  CURATOR: [...STUDENT, P.CLASS_MANAGE, P.STUDENT_PROGRESS_VIEW],
+  CONTENT_MANAGER: [...STUDENT, P.CONTENT_EDIT, P.CONTENT_PUBLISH, P.BOOK_LICENSE_MANAGE, P.QUESTION_BANK_MANAGE],
+  FINANCE: [...STUDENT, P.BILLING_MANAGE, P.ANALYTICS_VIEW],
+  // Marketing: in-app announcements to learner segments, reads statistics.
+  MARKETING: [...STUDENT, P.MARKETING_MANAGE, P.ANALYTICS_VIEW],
   ADMIN,
   SUPER_ADMIN: Object.values(P),
 };
+
+/** Permission keys grouped for the role builder UI. */
+export const PERMISSION_GROUPS: { key: 'learning' | 'teaching' | 'content' | 'admin'; permissions: PermissionKey[] }[] = [
+  { key: 'learning', permissions: [P.LEARN, P.AI_USE] },
+  { key: 'teaching', permissions: [P.CLASS_MANAGE, P.ASSIGNMENT_MANAGE, P.FEEDBACK_REVIEW, P.STUDENT_PROGRESS_VIEW] },
+  { key: 'content', permissions: [P.CONTENT_EDIT, P.CONTENT_PUBLISH, P.BOOK_LICENSE_MANAGE, P.QUESTION_BANK_MANAGE] },
+  { key: 'admin', permissions: [P.USER_MANAGE, P.ROLE_MANAGE, P.BILLING_MANAGE, P.ANALYTICS_VIEW, P.AUDIT_VIEW, P.MARKETING_MANAGE, P.AI_SETTINGS_MANAGE, P.SETTINGS_MANAGE] },
+];

@@ -10,11 +10,15 @@ import { fmt } from '@/i18n/format';
 import { cn } from '@/lib/cn';
 import { Logo } from '@/components/ui/misc';
 import { logoutAction } from '@/app/actions';
-import { navFor } from './nav-config';
+import { ALL_NAV_ITEMS, navFor } from './nav-config';
 
 function NavList({ onNavigate, permissions }: { onNavigate?: () => void; permissions: string[] }) {
   const { t } = useI18n();
   const pathname = usePathname();
+  // The most specific matching item wins (so /admin is not highlighted on /admin/users).
+  const activeHref = ALL_NAV_ITEMS.map((i) => i.href)
+    .filter((h) => pathname === h || pathname.startsWith(`${h}/`))
+    .sort((a, b) => b.length - a.length)[0];
 
   return (
     <nav aria-label="Main" className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
@@ -23,7 +27,7 @@ function NavList({ onNavigate, permissions }: { onNavigate?: () => void; permiss
           <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">{t.nav[group.label]}</p>
           <ul className="space-y-0.5">
             {group.items.map((item) => {
-              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const active = item.href === activeHref;
               const Icon = item.icon;
               return (
                 <li key={item.href}>

@@ -16,7 +16,11 @@ describe('Auth & protected routes (e2e)', () => {
   const email = `student-${Date.now()}@e2e.test`;
   const password = 'Passw0rd!';
 
-  const cleanup = () => prisma.client.user.deleteMany({ where: { email: { endsWith: '@e2e.test' } } });
+  const cleanup = async () => {
+    // Payments keep users (onDelete: Restrict); test users may have pending orders from browser runs.
+    await prisma.client.payment.deleteMany({ where: { user: { email: { endsWith: '@e2e.test' } } } });
+    await prisma.client.user.deleteMany({ where: { email: { endsWith: '@e2e.test' } } });
+  };
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();

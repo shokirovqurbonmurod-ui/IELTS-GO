@@ -21,7 +21,8 @@ export const CEFR_LEVEL_NAMES: Record<CefrLevel, string> = {
   C1: 'Advanced',
 };
 
-export const ROLES = ['STUDENT', 'TEACHER', 'ADMIN', 'SUPER_ADMIN'] as const;
+/** Built-in (system) roles. Their permissions are reset by the seed; admins add custom roles in the role builder. */
+export const ROLES = ['STUDENT', 'TEACHER', 'MENTOR', 'CURATOR', 'CONTENT_MANAGER', 'FINANCE', 'MARKETING', 'ADMIN', 'SUPER_ADMIN'] as const;
 export type RoleName = (typeof ROLES)[number];
 
 export const SKILLS = ['GRAMMAR', 'VOCABULARY', 'READING', 'LISTENING', 'SPEAKING', 'WRITING'] as const;

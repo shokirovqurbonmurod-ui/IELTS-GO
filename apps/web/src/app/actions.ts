@@ -3,7 +3,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { updatePreferencesSchema, type UpdatePreferencesDto } from '@ea/shared';
+import { updatePreferencesSchema, type NotificationsResponse, type UpdatePreferencesDto } from '@ea/shared';
 import { apiFetch } from '@/lib/api';
 import { clearAuthCookies } from '@/lib/session';
 import { config } from '@/lib/config';
@@ -47,4 +47,16 @@ export async function setLocaleCookieAction(locale: string) {
   if (!parsed.success) return;
   (await cookies()).set(LOCALE_COOKIE, locale, { ...cookieBase(config.cookieSecure), httpOnly: false, maxAge: YEAR });
   revalidatePath('/', 'layout');
+}
+
+export async function notificationsAction(): Promise<NotificationsResponse | null> {
+  try {
+    return await apiFetch<NotificationsResponse>('/notifications');
+  } catch {
+    return null;
+  }
+}
+
+export async function readNotificationsAction(): Promise<void> {
+  await apiFetch('/notifications/read', { method: 'POST' }).catch(() => undefined);
 }

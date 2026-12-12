@@ -10,6 +10,8 @@ import { PlacementModule } from './placement/placement.module.js';
 import { LearningModule } from './learning/learning.module.js';
 import { BooksModule } from './books/books.module.js';
 import { GamificationModule } from './gamification/gamification.module.js';
+import { AdminModule } from './admin/admin.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 import { BillingModule } from './billing/billing.module.js';
 import { HealthController } from './health/health.controller.js';
 
@@ -31,6 +33,8 @@ import { HealthController } from './health/health.controller.js';
     BooksModule,
     GamificationModule,
     BillingModule,
+    AdminModule,
+    NotificationsModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
