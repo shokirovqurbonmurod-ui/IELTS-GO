@@ -15,6 +15,8 @@ import { createPrismaClient } from '../src';
 import { PLACEMENT_V1 } from './content/placement-v1';
 import { A1_COURSE, type SeedCourse, type SeedQuestion } from './content/a1-course';
 
+const COURSES: SeedCourse[] = [A1_COURSE];
+
 loadEnv({ path: path.resolve(__dirname, '../../../.env') });
 
 const prisma = createPrismaClient(process.env.DATABASE_URL!);
@@ -404,10 +406,70 @@ async function seedCourse(c: SeedCourse) {
   return created;
 }
 
+/** Builds the vocabulary list and Grammar Academy from the course's vocab and grammar blocks (idempotent). */
+async function seedStudyIndex(c: SeedCourse) {
+  const level = await prisma.level.findUniqueOrThrow({ where: { code: c.level } });
+  const course = await prisma.course.findUniqueOrThrow({ where: { slug: c.slug } });
+  const levelIdx = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].indexOf(c.level);
+  let words = 0;
+  let topics = 0;
+  for (const u of c.units) {
+    const unit = await prisma.unit.findUniqueOrThrow({ where: { courseId_number: { courseId: course.id, number: u.number } } });
+    for (const [li, l] of u.lessons.entries()) {
+      const lesson = await prisma.lesson.findUnique({ where: { unitId_slug: { unitId: unit.id, slug: l.slug } }, select: { id: true } });
+      if (!lesson) continue;
+      let order = 0;
+      for (const b of l.blocks) {
+        if (b.type === 'vocab') {
+          for (const w of b.words) {
+            const pos = w.pos ?? 'NOUN';
+            const word = await prisma.vocabularyWord.upsert({
+              where: { lemma_partOfSpeech: { lemma: w.en, partOfSpeech: pos } },
+              update: { status: 'PUBLISHED', isDemo: false },
+              create: { lemma: w.en, partOfSpeech: pos, levelId: level.id, frequencyRank: levelIdx * 10000 + u.number * 100 + order, status: 'PUBLISHED' },
+              include: { _count: { select: { translations: true, examples: true } } },
+            });
+            if (!word._count.translations)
+              await prisma.wordTranslation.createMany({ data: [{ wordId: word.id, locale: 'uz', translation: w.uz }, { wordId: word.id, locale: 'ru', translation: w.ru }] });
+            if (!word._count.examples) await prisma.wordExample.create({ data: { wordId: word.id, sentence: w.example } });
+            if (w.ipa)
+              await prisma.pronunciation.upsert({ where: { wordId_accent: { wordId: word.id, accent: 'UK' } }, update: {}, create: { wordId: word.id, accent: 'UK', ipa: w.ipa } });
+            await prisma.lessonWord.upsert({
+              where: { lessonId_wordId: { lessonId: lesson.id, wordId: word.id } },
+              update: {},
+              create: { lessonId: lesson.id, wordId: word.id, sortOrder: ++order },
+            });
+            words++;
+          }
+        }
+        if (b.type === 'grammar') {
+          const slug = `${c.slug}-${l.slug}`;
+          const data = {
+            title: b.title, levelId: level.id, summary: l.objective,
+            explanationEn: b.explanation.en, explanationUz: b.explanation.uz, explanationRu: b.explanation.ru,
+            rules: b.rules, commonMistakes: b.mistakes ?? [], sortOrder: levelIdx * 1000 + u.number * 10 + li, status: 'PUBLISHED' as const, isDemo: false,
+          };
+          const topic = await prisma.grammarTopic.upsert({ where: { slug }, update: data, create: { slug, ...data } });
+          await prisma.lessonGrammar.upsert({
+            where: { lessonId_grammarTopicId: { lessonId: lesson.id, grammarTopicId: topic.id } },
+            update: {},
+            create: { lessonId: lesson.id, grammarTopicId: topic.id },
+          });
+          topics++;
+        }
+      }
+    }
+  }
+  return { words, topics };
+}
+
 async function main() {
   await seedReferenceData();
-  const lessons = await seedCourse(A1_COURSE);
-  console.log(`✔ Curriculum ready: ${A1_COURSE.title} (${lessons} new lessons)`);
+  for (const course of COURSES) {
+    const lessons = await seedCourse(course);
+    const index = await seedStudyIndex(course);
+    console.log(`✔ Curriculum ready: ${course.title} (${lessons} new lessons, ${index.words} words, ${index.topics} grammar topics)`);
+  }
   const placement = await seedPlacement();
   console.log(`✔ Placement test ready (${placement.created} new items)`);
   console.log('✔ Reference data seeded (roles, permissions, levels, plans, achievements)');

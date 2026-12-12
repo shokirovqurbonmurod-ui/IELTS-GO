@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, Mic, PartyPopper, RotateCcw, Sparkles, Trophy, X, XCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, GalleryHorizontal, Check, CheckCircle2, Clock, Mic, PartyPopper, RotateCcw, Sparkles, Trophy, X, XCircle } from 'lucide-react';
 import { countWords, type ClientQuestion, type CompleteLessonResult, type ExerciseResult, type LessonExerciseView, type LessonView } from '@ea/shared';
 import { useI18n } from '@/i18n/client';
 import { fmt } from '@/i18n/format';
@@ -16,6 +16,7 @@ import { completeLessonAction, submitExerciseAction } from '@/app/(focus)/action
 import { LessonBlockView, pick } from './lesson-blocks';
 import { LessonIcon } from './lesson-icon';
 import { stopSpeaking } from './speech';
+import { LessonSlides, toSlides } from './lesson-slides';
 
 function ErrorNote({ code }: { code?: string }) {
   const { t } = useI18n();
@@ -43,6 +44,10 @@ export function LessonPlayer({ lesson }: { lesson: LessonView }) {
   }, []);
 
   const allAttempted = lesson.exercises.every((e) => attempted.has(e.id));
+  // Theory goes on slides; unit tests (intro only) open straight on the questions.
+  const hasSlides = !lesson.isUnitTest && toSlides(lesson.blocks).length > 2;
+  const [view, setView] = useState<'slides' | 'practice' | 'page'>('slides');
+  const showPractice = !hasSlides || view !== 'slides';
 
   const finish = () =>
     startTransition(async () => {
@@ -88,15 +93,54 @@ export function LessonPlayer({ lesson }: { lesson: LessonView }) {
         {lesson.isUnitTest && <p className="mt-2 text-sm font-medium text-ink">{fmt(l.passMark, { n: lesson.unit.passScore })}</p>}
       </header>
 
-      {!!lesson.blocks.length && (
+      {hasSlides && (
+        <div role="tablist" aria-label={l.slides.learnTab} className="mt-6 grid grid-cols-2 gap-1 rounded-2xl bg-surface-muted p-1 text-sm sm:inline-grid sm:w-auto">
+          {(['slides', 'practice'] as const).map((k, i) => {
+            const on = view === k || (view === 'page' && k === 'slides');
+            return (
+              <button
+                key={k}
+                role="tab"
+                aria-selected={on}
+                onClick={() => setView(k)}
+                className={cn('flex items-center justify-center gap-2 rounded-xl px-4 py-2 font-semibold transition-colors', on ? 'bg-surface-solid text-ink shadow-sm' : 'text-ink-soft hover:text-ink')}
+              >
+                <span className={cn('grid size-5 place-items-center rounded-full text-[11px]', on ? 'bg-brand-gradient text-white' : 'bg-line text-ink-soft')}>{i + 1}</span>
+                {k === 'slides' ? l.slides.learnTab : fmt(l.slides.practiceTab, { n: lesson.exercises.length })}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {hasSlides && view === 'slides' && (
+        <div className="mt-6">
+          <LessonSlides
+            blocks={lesson.blocks}
+            exerciseCount={lesson.exercises.length}
+            onPractice={() => {
+              setView('practice');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onPageView={() => setView('page')}
+          />
+        </div>
+      )}
+
+      {!!lesson.blocks.length && (!hasSlides || view === 'page') && (
         <div className="mt-8 space-y-5">
+          {hasSlides && (
+            <button type="button" onClick={() => setView('slides')} className="inline-flex items-center gap-1.5 text-xs font-medium text-brand hover:underline">
+              <GalleryHorizontal className="size-3.5" aria-hidden /> {l.slides.slidesView}
+            </button>
+          )}
           {lesson.blocks.map((b, i) => (
             <LessonBlockView key={i} block={b} />
           ))}
         </div>
       )}
 
-      {!!lesson.exercises.length && (
+      {showPractice && !!lesson.exercises.length && (
         <section className="mt-10" aria-labelledby="exercises-title">
           <h2 id="exercises-title" className="font-display text-xl font-bold">
             {p.exercises}
@@ -114,6 +158,7 @@ export function LessonPlayer({ lesson }: { lesson: LessonView }) {
         </section>
       )}
 
+      {showPractice && (
       <div className="mt-10 border-t border-line pt-6">
         <Button size="lg" onClick={finish} loading={pending} disabled={!allAttempted} icon={<Check className="size-4" />} className="w-full sm:w-auto">
           {lesson.isUnitTest ? p.finishTest : p.finish}
@@ -121,6 +166,7 @@ export function LessonPlayer({ lesson }: { lesson: LessonView }) {
         {!allAttempted && <p className="mt-2 text-sm text-ink-faint">{p.finishHint}</p>}
         <ErrorNote code={error} />
       </div>
+      )}
     </article>
   );
 }

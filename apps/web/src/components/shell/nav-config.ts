@@ -38,8 +38,8 @@ export const NAV: NavGroup[] = [
     items: [
       { href: '/learning', label: 'learningPath', icon: Route },
       { href: '/groups', label: 'groups', icon: UsersRound },
-      { href: '/grammar', label: 'grammar', icon: Type, phase: 2 },
-      { href: '/vocabulary', label: 'vocabulary', icon: BookMarked, phase: 2 },
+      { href: '/grammar', label: 'grammar', icon: Type },
+      { href: '/vocabulary', label: 'vocabulary', icon: BookMarked },
     ],
   },
   {
@@ -76,7 +76,7 @@ export const NAV: NavGroup[] = [
   {
     label: 'account',
     items: [
-      { href: '/progress', label: 'progress', icon: TrendingUp, phase: 6 },
+      { href: '/progress', label: 'progress', icon: TrendingUp },
       { href: '/achievements', label: 'achievements', icon: Trophy },
       { href: '/league', label: 'league', icon: Crown },
       { href: '/billing', label: 'billing', icon: CreditCard },

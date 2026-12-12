@@ -172,3 +172,25 @@ test('billing: order amounts and month arithmetic', () => {
   assert.equal(addMonths(new Date('2026-01-31T10:00:00Z'), 1).toISOString(), '2026-02-28T10:00:00.000Z');
   assert.equal(addMonths(new Date('2026-12-12T00:00:00Z'), 12).toISOString(), '2027-12-12T00:00:00.000Z');
 });
+
+test('nextSrs: statuses, lapses and mastery', async () => {
+  const { nextSrs } = await import('./study');
+  let s = { repetitions: 0, intervalDays: 0, easeFactor: 2.5, lapses: 0 };
+  const a = nextSrs(s, 'good');
+  assert.equal(a.status, 'LEARNING');
+  assert.equal(a.intervalDays, 1);
+  const b = nextSrs(a, 'good');
+  assert.equal(b.status, 'REVIEW');
+  assert.equal(b.intervalDays, 6);
+  const c0 = nextSrs(b, 'easy');
+  assert.equal(c0.status, 'REVIEW');
+  const c = nextSrs(c0, 'good');
+  assert.equal(c.status, 'MASTERED');
+  const d = nextSrs(c, 'again');
+  assert.equal(d.status, 'LEARNING');
+  assert.equal(d.lapses, 1);
+  assert.equal(d.repetitions, 0);
+  s = d;
+  for (let i = 0; i < 20; i++) s = nextSrs(s, 'easy');
+  assert.ok(s.intervalDays <= 365);
+});

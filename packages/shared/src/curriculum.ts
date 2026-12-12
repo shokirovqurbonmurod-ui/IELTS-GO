@@ -14,10 +14,13 @@ export interface I18nText {
 }
 
 /** Content blocks stored in lesson_contents.body (block_type = type). */
+export const WORD_POS = ['NOUN', 'VERB', 'ADJECTIVE', 'ADVERB', 'PRONOUN', 'PREPOSITION', 'CONJUNCTION', 'DETERMINER', 'INTERJECTION', 'PHRASE', 'PHRASAL_VERB', 'IDIOM'] as const;
+export type WordPos = (typeof WORD_POS)[number];
+
 export type LessonBlock =
   | { type: 'intro'; text: I18nText }
   | { type: 'tip'; text: I18nText }
-  | { type: 'vocab'; words: { en: string; ipa?: string; uz: string; ru: string; example: string }[] }
+  | { type: 'vocab'; words: { en: string; pos?: WordPos; ipa?: string; uz: string; ru: string; example: string }[] }
   | {
       type: 'grammar';
       title: string;
