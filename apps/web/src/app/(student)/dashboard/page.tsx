@@ -250,7 +250,9 @@ export default async function DashboardPage() {
                 <span className="opacity-90">I have lived… ✨</span>
               </div>
             </div>
-            <Badge className="relative mt-5">{t.dashboard.aiTeacherCta}</Badge>
+            <LinkButton href="/ai-teacher" size="sm" className="relative mt-5" icon={<Sparkles className="size-4" aria-hidden />}>
+              {t.dashboard.aiTeacherCta}
+            </LinkButton>
           </Card>
         </Reveal>
       </div>

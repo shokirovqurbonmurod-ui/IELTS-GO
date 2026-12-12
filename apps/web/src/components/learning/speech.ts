@@ -13,6 +13,15 @@ export function useSpeechSupported() {
   );
 }
 
+/** True in browsers that can turn speech into text (Chrome, Edge, Safari). */
+export function useRecognitionSupported() {
+  return useSyncExternalStore(
+    noop,
+    () => typeof window !== 'undefined' && ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window),
+    () => false,
+  );
+}
+
 function englishVoices() {
   return window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('en'));
 }

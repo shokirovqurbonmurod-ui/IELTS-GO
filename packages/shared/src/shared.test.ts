@@ -194,3 +194,15 @@ test('nextSrs: statuses, lapses and mastery', async () => {
   for (let i = 0; i < 20; i++) s = nextSrs(s, 'easy');
   assert.ok(s.intervalDays <= 365);
 });
+
+test('speakingMetrics: words, pace, variety, fillers', async () => {
+  const { speakingMetrics } = await import('./ai');
+  const m = speakingMetrics("Um, I live in Tashkent. It's a big, beautiful city and I like it, you know.", 30);
+  assert.equal(m.words, 16);
+  assert.equal(m.wpm, 32);
+  assert.equal(m.sentences, 2);
+  assert.equal(m.fillers, 2); // um, you know ('like' as a verb is not a filler)
+  assert.equal(m.longWords, 2); // tashkent, beautiful
+  assert.ok(m.variety > 0.8 && m.variety <= 1);
+  assert.deepEqual(speakingMetrics('', 10), { words: 0, wpm: 0, uniqueWords: 0, variety: 0, sentences: 0, avgSentence: 0, fillers: 0, longWords: 0 });
+});

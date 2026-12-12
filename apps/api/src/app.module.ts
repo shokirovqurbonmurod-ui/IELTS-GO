@@ -15,6 +15,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
 import { ClassesModule } from './classes/classes.module.js';
 import { StudyModule } from './study/study.module.js';
 import { CommunityModule } from './community/community.module.js';
+import { AiModule } from './ai/ai.module.js';
 import { BillingModule } from './billing/billing.module.js';
 import { HealthController } from './health/health.controller.js';
 
@@ -41,6 +42,7 @@ import { HealthController } from './health/health.controller.js';
     ClassesModule,
     StudyModule,
     CommunityModule,
+    AiModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

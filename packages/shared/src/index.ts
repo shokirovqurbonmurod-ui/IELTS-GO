@@ -14,3 +14,4 @@ export * from './admin';
 export * from './classes';
 export * from './study';
 export * from './community';
+export * from './ai';

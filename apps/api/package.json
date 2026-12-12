@@ -12,6 +12,7 @@
     "test:e2e": "vitest run test"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@ea/database": "workspace:*",
     "@ea/shared": "workspace:*",
     "@nestjs/common": "^12.6.3",

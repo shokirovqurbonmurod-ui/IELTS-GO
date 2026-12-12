@@ -26,6 +26,9 @@ const envSchema = z.object({
   CLICK_SERVICE_ID: z.string().optional(),
   CLICK_MERCHANT_ID: z.string().optional(),
   CLICK_SECRET_KEY: z.string().optional(),
+  // AI teacher and speaking feedback (Claude). Off until the key is set; never sent to the browser.
+  ANTHROPIC_API_KEY: z.string().optional(),
+  AI_MODEL: z.string().default('claude-opus-5-5'),
 });
 
 export type Env = z.infer<typeof envSchema>;

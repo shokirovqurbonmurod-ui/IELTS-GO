@@ -122,3 +122,6 @@ export interface AdminPromo {
   validUntil: string | null;
   isActive: boolean;
 }
+
+/** AI teacher messages per day by plan (a speaking feedback counts as one). Matches the pricing page. */
+export const AI_DAILY_MESSAGES: Record<PlanKey, number> = { FREE: 10, BASIC: 30, PRO: 100, IELTS_PRO: 100 };

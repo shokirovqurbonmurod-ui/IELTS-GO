@@ -15,6 +15,7 @@ import { createPrismaClient } from '../src';
 import { PLACEMENT_V1 } from './content/placement-v1';
 import { A1_COURSE, type SeedCourse, type SeedQuestion } from './content/a1-course';
 import { A2_COURSE } from './content/a2-course';
+import { SPEAKING_TASKS } from './content/speaking-tasks';
 
 const COURSES: SeedCourse[] = [A1_COURSE, A2_COURSE];
 
@@ -474,6 +475,17 @@ const PRACTICE_EXAMS = [
     sections: [{ title: 'Grammar', skill: 'GRAMMAR', count: 10, levels: ['A1', 'A2'] }] },
 ] as const;
 
+/** Original speaking prompts for the Speaking studio (matched by title, so edits update in place). */
+async function seedSpeaking() {
+  for (const t of SPEAKING_TASKS) {
+    const data = { prompt: t.prompt, level: t.level, ieltsPart: t.ieltsPart, cueCard: t.cueCard ?? undefined, prepSeconds: t.prepSeconds, speakSeconds: t.speakSeconds, status: 'PUBLISHED' as const };
+    const prev = await prisma.speakingTask.findFirst({ where: { title: t.title, lessonId: null } });
+    if (prev) await prisma.speakingTask.update({ where: { id: prev.id }, data });
+    else await prisma.speakingTask.create({ data: { title: t.title, ...data } });
+  }
+  return SPEAKING_TASKS.length;
+}
+
 async function seedExams() {
   for (const e of PRACTICE_EXAMS) {
     const level = e.level ? await prisma.level.findUniqueOrThrow({ where: { code: e.level } }) : null;
@@ -501,6 +513,7 @@ async function main() {
     console.log(`✔ Curriculum ready: ${course.title} (${lessons} new lessons, ${index.words} words, ${index.topics} grammar topics)`);
   }
   console.log(`✔ Test centre ready (${await seedExams()} tests)`);
+  console.log(`✔ Speaking studio ready (${await seedSpeaking()} tasks)`);
   const placement = await seedPlacement();
   console.log(`✔ Placement test ready (${placement.created} new items)`);
   console.log('✔ Reference data seeded (roles, permissions, levels, plans, achievements)');

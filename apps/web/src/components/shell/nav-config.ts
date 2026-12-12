@@ -30,7 +30,7 @@ export const NAV: NavGroup[] = [
     label: 'main',
     items: [
       { href: '/dashboard', label: 'dashboard', icon: LayoutDashboard },
-      { href: '/ai-teacher', label: 'aiTeacher', icon: Sparkles, phase: 4 },
+      { href: '/ai-teacher', label: 'aiTeacher', icon: Sparkles },
     ],
   },
   {
@@ -62,7 +62,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: '/reading', label: 'reading', icon: BookOpen, phase: 3 },
       { href: '/listening', label: 'listening', icon: Headphones, phase: 3 },
-      { href: '/speaking', label: 'speaking', icon: Mic, phase: 3 },
+      { href: '/speaking', label: 'speaking', icon: Mic },
       { href: '/writing', label: 'writing', icon: PenLine, phase: 3 },
     ],
   },

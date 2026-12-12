@@ -56,6 +56,11 @@ export class BillingService {
     return !!(await this.activeSubscription(userId, now));
   }
 
+  /** The learner's current plan (FREE when there is no active subscription or trial). */
+  async planKey(userId: string, now = new Date()): Promise<PlanKey> {
+    return ((await this.activeSubscription(userId, now))?.plan.key as PlanKey | undefined) ?? 'FREE';
+  }
+
   /* ----------------------------- status ----------------------------- */
 
   private async activeSubscription(userId: string, now = new Date()) {
