@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import { CheckCircle2, CircleDashed, Database, Plug, Server } from 'lucide-react';
-import { PERMISSIONS, type SystemStatus } from '@ea/shared';
+import { PERMISSIONS, type SystemStatus, type TelegramAdminStatus } from '@ea/shared';
 import { apiFetch } from '@/lib/api';
 import { requirePermission } from '@/lib/permissions';
 import { sum, tashkentDateTime } from '@/lib/format';
 import { getDictionary } from '@/i18n';
 import { Card, CardHeader } from '@/components/ui/card';
 import { PageTitle } from '@/components/admin/bars';
+import { TelegramAdmin } from '@/components/telegram/telegram-admin';
 
 export const metadata: Metadata = { title: 'System status' };
 export const dynamic = 'force-dynamic';
@@ -29,7 +30,7 @@ function Row({ k, v }: { k: string; v: React.ReactNode }) {
 
 export default async function SystemPage() {
   await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
-  const [{ t }, s] = await Promise.all([getDictionary(), apiFetch<SystemStatus>('/admin/system')]);
+  const [{ t }, s, tg] = await Promise.all([getDictionary(), apiFetch<SystemStatus>('/admin/system'), apiFetch<TelegramAdminStatus>('/admin/telegram')]);
   const x = t.adminx.system;
   return (
     <div className="mx-auto max-w-5xl">
@@ -79,6 +80,7 @@ export default async function SystemPage() {
             ))}
           </dl>
         </Card>
+        <TelegramAdmin initial={tg} />
       </div>
     </div>
   );

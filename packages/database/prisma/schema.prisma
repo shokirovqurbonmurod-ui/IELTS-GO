@@ -264,6 +264,22 @@ enum PaymentStatus {
   REFUNDED
 }
 
+enum ConversationType {
+  DIRECT
+  CLASS
+}
+
+enum ChatReportStatus {
+  OPEN
+  HIDDEN
+  DISMISSED
+}
+
+enum TelegramCodeKind {
+  USER
+  CLASS
+}
+
 enum NotificationType {
   SYSTEM
   REMINDER
@@ -297,6 +313,14 @@ model User {
   lessonProgress   LessonProgress[]
   exerciseAttempts ExerciseAttempt[]
   studentWords     StudentWord[]
+  notebookEntries  NotebookEntry[]
+  chatMemberships  ConversationMember[]
+  chatMessages     ChatMessage[]       @relation("ChatSender")
+  chatDeletions    ChatMessage[]       @relation("ChatDeletedBy")
+  chatReports      ChatReport[]        @relation("ChatReporter")
+  chatResolutions  ChatReport[]        @relation("ChatResolver")
+  telegramLink     TelegramLink?
+  telegramCodes    TelegramCode[]
   studySessions    StudySession[]
   dailyActivity    DailyActivity[]
   skillScores      SkillScore[]
@@ -738,6 +762,7 @@ model VocabularyWord {
   lessons        LessonWord[]
   listItems      VocabularyListItem[]
   studentWords   StudentWord[]
+  notebookEntries NotebookEntry[]
 
   @@unique([lemma, partOfSpeech])
   @@index([levelId, status])
@@ -853,6 +878,39 @@ model LessonWord {
 }
 
 /// Per-student SRS state for a word (SM-2: repetitions, interval, ease factor).
+/// A learner's own vocabulary notebook: any word or phrase, with their own meaning, example and tags, reviewed with SRS.
+model NotebookEntry {
+  id             String            @id @default(uuid()) @db.Uuid
+  userId         String            @map("user_id") @db.Uuid
+  term           String            @db.VarChar(120)
+  /// Lower-cased term, one entry per word per learner.
+  termKey        String            @map("term_key") @db.VarChar(120)
+  meaning        String            @db.VarChar(500)
+  example        String?           @db.VarChar(500)
+  note           String?           @db.VarChar(1000)
+  tags           String[]          @default([])
+  /// Linked dictionary word when the term exists in the IELTS GO dictionary.
+  wordId         String?           @map("word_id") @db.Uuid
+  status         StudentWordStatus @default(NEW)
+  repetitions    Int               @default(0)
+  intervalDays   Int               @default(0) @map("interval_days")
+  easeFactor     Decimal           @default(2.5) @map("ease_factor") @db.Decimal(4, 2)
+  lapses         Int               @default(0)
+  lastReviewedAt DateTime?         @map("last_reviewed_at") @db.Timestamptz(6)
+  nextReviewAt   DateTime?         @map("next_review_at") @db.Timestamptz(6)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  word VocabularyWord? @relation(fields: [wordId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, termKey])
+  @@index([userId, nextReviewAt])
+  @@index([userId, createdAt])
+  @@index([tags], type: Gin)
+  @@map("notebook_entries")
+}
+
 model StudentWord {
   id             String            @id @default(uuid()) @db.Uuid
   userId         String            @map("user_id") @db.Uuid
@@ -1615,6 +1673,8 @@ model Class {
   assignments   Assignment[]
   examSchedules ExamSchedule[]
   attendance    Attendance[]
+  conversation  Conversation?
+  telegram      ClassTelegram?
 
   @@index([teacherId])
   @@map("classes")
@@ -1799,11 +1859,14 @@ model Notification {
   body      String
   link      String?
   readAt    DateTime?        @map("read_at") @db.Timestamptz(6)
+  /// Forwarded to the user's Telegram (or skipped); null = not processed yet.
+  telegramSentAt DateTime?   @map("telegram_sent_at") @db.Timestamptz(6)
   createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, readAt, createdAt])
+  @@index([telegramSentAt, createdAt])
   @@map("notifications")
 }
 
@@ -1843,4 +1906,131 @@ model ClubRsvp {
   @@id([clubId, userId])
   @@index([userId])
   @@map("club_rsvps")
+}
+
+// -----------------------------------------------------------------------------
+// CHAT: direct messages and one group chat per class. Plain text only.
+// -----------------------------------------------------------------------------
+
+model Conversation {
+  id            String           @id @default(uuid()) @db.Uuid
+  type          ConversationType
+  /// CLASS chats: the class they belong to (membership follows the class).
+  classId       String?          @unique @map("class_id") @db.Uuid
+  /// DIRECT chats: the two user ids sorted and joined with ":".
+  directKey     String?          @unique @map("direct_key") @db.VarChar(80)
+  /// Only the class teacher can post while locked.
+  locked        Boolean          @default(false)
+  lastMessageAt DateTime         @default(now()) @map("last_message_at") @db.Timestamptz(6)
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  class    Class?               @relation(fields: [classId], references: [id], onDelete: Cascade)
+  members  ConversationMember[]
+  messages ChatMessage[]
+
+  @@index([lastMessageAt])
+  @@map("conversations")
+}
+
+model ConversationMember {
+  conversationId String   @map("conversation_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  lastReadAt     DateTime @default(now()) @map("last_read_at") @db.Timestamptz(6)
+  /// Direct chats: this member blocked the other one.
+  blocked        Boolean  @default(false)
+  joinedAt       DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+  @@map("conversation_members")
+}
+
+model ChatMessage {
+  id             String    @id @default(uuid()) @db.Uuid
+  conversationId String    @map("conversation_id") @db.Uuid
+  senderId       String    @map("sender_id") @db.Uuid
+  body           String    @db.VarChar(2000)
+  replyToId      String?   @map("reply_to_id") @db.Uuid
+  editedAt       DateTime? @map("edited_at") @db.Timestamptz(6)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedById    String?   @map("deleted_by_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  conversation Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User          @relation("ChatSender", fields: [senderId], references: [id], onDelete: Cascade)
+  deletedBy    User?         @relation("ChatDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  replyTo      ChatMessage?  @relation("ChatReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies      ChatMessage[] @relation("ChatReply")
+  reports      ChatReport[]
+
+  @@index([conversationId, createdAt])
+  @@index([senderId, createdAt])
+  @@map("chat_messages")
+}
+
+model ChatReport {
+  id           String           @id @default(uuid()) @db.Uuid
+  messageId    String           @map("message_id") @db.Uuid
+  reporterId   String           @map("reporter_id") @db.Uuid
+  reason       String           @default("") @db.VarChar(300)
+  status       ChatReportStatus @default(OPEN)
+  resolvedById String?          @map("resolved_by_id") @db.Uuid
+  resolvedAt   DateTime?        @map("resolved_at") @db.Timestamptz(6)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  message    ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  reporter   User        @relation("ChatReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  resolvedBy User?       @relation("ChatResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@unique([messageId, reporterId])
+  @@index([status, createdAt])
+  @@map("chat_reports")
+}
+
+// -----------------------------------------------------------------------------
+// TELEGRAM: personal notifications and class group announcements via the bot.
+// -----------------------------------------------------------------------------
+
+model TelegramLink {
+  userId    String   @id @map("user_id") @db.Uuid
+  chatId    BigInt   @unique @map("chat_id")
+  username  String?  @db.VarChar(64)
+  firstName String?  @map("first_name") @db.VarChar(128)
+  notify    Boolean  @default(true)
+  linkedAt  DateTime @default(now()) @map("linked_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("telegram_links")
+}
+
+/// One-time code: "/start CODE" in a private chat links a user, "/link CODE" in a group links a class.
+model TelegramCode {
+  code      String           @id @db.VarChar(32)
+  kind      TelegramCodeKind
+  userId    String           @map("user_id") @db.Uuid
+  classId   String?          @map("class_id") @db.Uuid
+  expiresAt DateTime         @map("expires_at") @db.Timestamptz(6)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("telegram_codes")
+}
+
+model ClassTelegram {
+  classId    String   @id @map("class_id") @db.Uuid
+  chatId     BigInt   @map("chat_id")
+  title      String   @db.VarChar(255)
+  linkedById String?  @map("linked_by_id") @db.Uuid
+  linkedAt   DateTime @default(now()) @map("linked_at") @db.Timestamptz(6)
+
+  class Class @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@index([chatId])
+  @@map("class_telegram")
 }

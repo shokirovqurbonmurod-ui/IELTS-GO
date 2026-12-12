@@ -18,3 +18,6 @@ export * from './ai';
 export * from './writing';
 export * from './practice';
 export * from './ielts';
+export * from './notebook';
+export * from './chat';
+export * from './telegram';

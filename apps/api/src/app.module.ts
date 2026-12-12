@@ -17,6 +17,9 @@ import { StudyModule } from './study/study.module.js';
 import { CommunityModule } from './community/community.module.js';
 import { AiModule } from './ai/ai.module.js';
 import { IeltsModule } from './ielts/ielts.module.js';
+import { NotebookModule } from './notebook/notebook.module.js';
+import { ChatModule } from './chat/chat.module.js';
+import { TelegramModule } from './telegram/telegram.module.js';
 import { BillingModule } from './billing/billing.module.js';
 import { HealthController } from './health/health.controller.js';
 
@@ -45,6 +48,9 @@ import { HealthController } from './health/health.controller.js';
     CommunityModule,
     AiModule,
     IeltsModule,
+    NotebookModule,
+    ChatModule,
+    TelegramModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

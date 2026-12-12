@@ -29,6 +29,14 @@ const envSchema = z.object({
   // AI teacher and speaking feedback (Claude). Off until the key is set; never sent to the browser.
   ANTHROPIC_API_KEY: z.string().optional(),
   AI_MODEL: z.string().default('claude-opus-5-5'),
+  // Telegram bot (notifications, class groups). Off until the token is set; never sent to the browser.
+  TELEGRAM_BOT_TOKEN: z.string().optional(),
+  TELEGRAM_BOT_USERNAME: z.string().optional(),
+  /** Secret Telegram echoes in X-Telegram-Bot-Api-Secret-Token; derived from the token when unset. */
+  TELEGRAM_WEBHOOK_SECRET: z.string().optional(),
+  TELEGRAM_API_BASE: z.string().url().default('https://api.telegram.org'),
+  /** Public API base used for the webhook URL. */
+  API_PUBLIC_URL: z.string().url().default('https://eaapi-production.up.railway.app'),
 });
 
 export type Env = z.infer<typeof envSchema>;

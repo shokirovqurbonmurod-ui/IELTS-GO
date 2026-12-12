@@ -139,7 +139,7 @@ function NavList({ onNavigate, permissions, autoFocusSearch }: { onNavigate?: ()
   const allClosed = groups.every((g) => closed.has(g.id));
   const badgeOf = (k?: BadgeKey) => (k && badges ? badges[k] : 0);
   const badgeLabel = (k: BadgeKey, n: number) =>
-    fmt(k === 'notifications' ? t.nav.badgeNotifications : k === 'vocabDue' ? t.nav.badgeDue : t.nav.badgeReviews, { n });
+    fmt(k === 'notifications' ? t.nav.badgeNotifications : k === 'vocabDue' ? t.nav.badgeDue : k === 'notebookDue' ? t.nav.badgeNotebook : k === 'chatUnread' ? t.nav.badgeChat : k === 'chatReports' ? t.nav.badgeReports : t.nav.badgeReviews, { n });
 
   return (
     <>

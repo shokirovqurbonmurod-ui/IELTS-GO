@@ -1,5 +1,5 @@
 import {
-  Activity, BarChart3, BookOpen, CreditCard, Gauge, KeyRound, Library, ListChecks, Megaphone, MonitorSmartphone, ReceiptText, ScrollText, Server,
+  Activity, BarChart3, Flag, BookOpen, CreditCard, Gauge, KeyRound, Library, ListChecks, Megaphone, MonitorSmartphone, ReceiptText, ScrollText, Server,
   TicketPercent, Trophy, Users,
 } from 'lucide-react';
 import type { Dictionary } from '@/i18n/dictionaries/en';
@@ -12,6 +12,7 @@ export interface AdminNavItem {
   label: ItemKey;
   icon: typeof Users;
   permission: string;
+  badge?: 'chatReports';
 }
 
 /** Admin area menu. Each item needs one permission; custom roles see exactly what they hold. */
@@ -32,6 +33,7 @@ export const ADMIN_NAV: { label: GroupKey; items: AdminNavItem[] }[] = [
       { href: '/admin/users', label: 'users', icon: Users, permission: 'user.manage' },
       { href: '/admin/roles', label: 'roles', icon: KeyRound, permission: 'user.manage' },
       { href: '/admin/sessions', label: 'sessions', icon: MonitorSmartphone, permission: 'user.manage' },
+      { href: '/admin/chat-reports', label: 'chatReports', icon: Flag, permission: 'user.manage', badge: 'chatReports' },
     ],
   },
   {

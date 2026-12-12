@@ -20,6 +20,7 @@ import {
   type SubmissionRow,
 } from '@ea/shared';
 import { AuditService } from '../audit/audit.service.js';
+import { TelegramService } from '../telegram/telegram.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { RequestUser } from '../common/decorators.js';
 
@@ -36,6 +37,7 @@ export class ClassesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly telegram: TelegramService,
   ) {}
 
   private get db() {
@@ -338,6 +340,7 @@ export class ClassesService {
     });
     const members = await this.db.classMember.findMany({ where: { classId }, select: { userId: true } });
     await this.notify(members.map((m) => m.userId), 'ASSIGNMENT', `${c.name}: ${dto.title}`, dto.description?.slice(0, 300) || dto.title, '/groups');
+    void this.telegram.postToClass(classId, this.telegram.newAssignmentText(c.name, dto.title, dto.description ?? null, a.dueAt));
     this.audit.log('assignment.create', { actorId: actor.id, entityType: 'assignment', entityId: a.id, ip, metadata: { classId } });
     return { id: a.id };
   }

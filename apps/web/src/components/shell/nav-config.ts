@@ -1,6 +1,6 @@
 import {
-  BadgeCheck, BookCheck, BookMarked, CreditCard, Crown, School, UsersRound, BookOpen, Brain, FileCheck2, NotebookPen, ClipboardCheck, Gauge, GraduationCap, Headphones, LayoutDashboard, Library,
-  MessagesSquare, Mic, PenLine, Route, Settings, Sparkles, Trophy, TrendingUp, Type,
+  BadgeCheck, BookCheck, BookMarked, CreditCard, Crown, School, UsersRound, BookOpen, Brain, FileCheck2, NotebookPen, NotebookText, ClipboardCheck, Gauge, GraduationCap, Headphones, LayoutDashboard, Library,
+  MessageCircle, MessagesSquare, Mic, PenLine, Route, Settings, Sparkles, Trophy, TrendingUp, Type,
 } from 'lucide-react';
 import type { Dictionary } from '@/i18n/dictionaries/en';
 import { ADMIN_NAV } from '@/components/admin/admin-nav-config';
@@ -13,7 +13,7 @@ type AdminGroupKey = keyof Dictionary['adminx']['groups'];
 export type ItemLabel = NavKey | `admin:${AdminItemKey}`;
 export type GroupLabel = NavKey | `admin:${AdminGroupKey}`;
 
-export type BadgeKey = 'notifications' | 'vocabDue' | 'reviews';
+export type BadgeKey = 'notifications' | 'vocabDue' | 'notebookDue' | 'reviews' | 'chatUnread' | 'chatReports';
 
 export interface NavItem {
   href: string;
@@ -47,6 +47,7 @@ export const NAV: NavGroup[] = [
       { href: '/dashboard', label: 'dashboard', icon: LayoutDashboard },
       { href: '/learning', label: 'learningPath', icon: Route },
       { href: '/ai-teacher', label: 'aiTeacher', icon: Sparkles },
+      { href: '/chat', label: 'chat', icon: MessageCircle, badge: 'chatUnread' },
     ],
   },
   {
@@ -65,6 +66,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: '/grammar', label: 'grammar', icon: Type },
       { href: '/vocabulary', label: 'vocabulary', icon: BookMarked, badge: 'vocabDue' },
+      { href: '/notebook', label: 'notebook', icon: NotebookText, badge: 'notebookDue' },
     ],
   },
   {
@@ -125,7 +127,7 @@ export const NAV: NavGroup[] = [
       id: `admin-${g.label}`,
       label: `admin:${g.label}`,
       admin: true,
-      items: g.items.map((i) => ({ href: i.href, label: `admin:${i.label}` as const, icon: i.icon, permission: i.permission })),
+      items: g.items.map((i) => ({ href: i.href, label: `admin:${i.label}` as const, icon: i.icon, permission: i.permission, badge: i.badge })),
     }),
   ),
 ];

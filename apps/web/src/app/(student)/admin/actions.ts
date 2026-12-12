@@ -81,3 +81,8 @@ export async function broadcastAction(dto: BroadcastDto): Promise<{ ok: true; co
     return { ok: false, error: errorKey(e) };
   }
 }
+
+export async function resolveChatReportAction(id: string, action: 'hide' | 'dismiss') {
+  if (!UUID.test(id) || (action !== 'hide' && action !== 'dismiss')) return { ok: false, error: 'unknown' } satisfies Result;
+  return run(() => apiFetch(`/admin/chat-reports/${id}`, { method: 'POST', body: { action } }), '/admin/chat-reports');
+}

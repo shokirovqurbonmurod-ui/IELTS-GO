@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
-import { Archive, BookOpen, Check, ClipboardList, Copy, PenLine, RefreshCw, Settings, Trash2, UserMinus, Users, Video, X } from 'lucide-react';
+import { Archive, BookOpen, Check, ClipboardList, Copy, PenLine, RefreshCw, Send, Settings, Trash2, UserMinus, Users, Video, X } from 'lucide-react';
 import type { ClassDetail } from '@ea/shared';
 import { useI18n } from '@/i18n/client';
 import { fmt } from '@/i18n/format';
@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/input';
 import { selectClass } from '@/components/admin/pager';
 import { ClassForm } from './class-form';
+import { ClassTelegram } from '@/components/telegram/class-telegram';
 import {
   archiveClassAction,
   attendanceSheetAction,
@@ -24,7 +25,7 @@ import {
   saveAttendanceAction,
 } from '@/app/(student)/mentor/actions';
 
-type Tab = 'members' | 'attendance' | 'homework' | 'settings';
+type Tab = 'members' | 'attendance' | 'homework' | 'telegram' | 'settings';
 type Lesson = { id: string; title: string; level: string; unit: number };
 const today = () => new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10);
 const useErr = () => {
@@ -41,6 +42,7 @@ export function ClassWorkspace({ c, lessons, canAssign }: { c: ClassDetail; less
     { key: 'members', icon: Users },
     { key: 'attendance', icon: Check },
     { key: 'homework', icon: ClipboardList },
+    { key: 'telegram', icon: Send },
     { key: 'settings', icon: Settings },
   ];
   return (
@@ -63,7 +65,7 @@ export function ClassWorkspace({ c, lessons, canAssign }: { c: ClassDetail; less
           </a>
         )}
       </div>
-      <div role="tablist" className="grid grid-cols-4 gap-1 rounded-xl bg-surface-muted p-1 text-xs sm:text-sm">
+      <div role="tablist" className="grid grid-cols-5 gap-1 rounded-xl bg-surface-muted p-1 text-xs sm:text-sm">
         {tabs.map(({ key, icon: Icon }) => (
           <button
             key={key}
@@ -79,6 +81,7 @@ export function ClassWorkspace({ c, lessons, canAssign }: { c: ClassDetail; less
       {tab === 'members' && <Members c={c} />}
       {tab === 'attendance' && <AttendanceTab c={c} />}
       {tab === 'homework' && <HomeworkTab c={c} lessons={lessons} canAssign={canAssign} />}
+      {tab === 'telegram' && <ClassTelegram classId={c.id} />}
       {tab === 'settings' && <SettingsTab c={c} />}
     </div>
   );

@@ -3,10 +3,15 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { PERMISSIONS, type NavBadges, type NotificationsResponse } from '@ea/shared';
 import { CurrentUser, type RequestUser } from '../common/decorators.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ChatModule } from '../chat/chat.module.js';
+import { ChatService } from '../chat/chat.service.js';
 
 @Injectable()
 export class NotificationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly chat: ChatService,
+  ) {}
 
   async list(userId: string): Promise<NotificationsResponse> {
     const [unread, rows] = await Promise.all([
@@ -27,12 +32,17 @@ export class NotificationsService {
     const reviewScope = user.permissions.includes(PERMISSIONS.USER_MANAGE)
       ? { writingId: { not: null } }
       : { writingId: { not: null }, writing: { user: { classMemberships: { some: { class: { teacherId: user.id } } } } } };
-    const [notifications, vocabDue, reviews] = await Promise.all([
+    const canModerate = user.permissions.includes(PERMISSIONS.USER_MANAGE);
+    const [notifications, vocabDue, reviews, notebookDue, chatUnread, chatReports] = await Promise.all([
       db.notification.count({ where: { userId: user.id, readAt: null } }),
       db.studentWord.count({ where: { userId: user.id, status: { not: 'NEW' }, nextReviewAt: { lte: now }, word: { status: 'PUBLISHED', isDemo: false } } }),
       canReview ? db.aiFeedback.count({ where: { ...reviewScope, reviewStatus: 'PENDING' } }) : Promise.resolve(0),
+      // Same rule as the notebook page: words the learner added but never reviewed are due too.
+      db.notebookEntry.count({ where: { userId: user.id, OR: [{ status: 'NEW' }, { nextReviewAt: { lte: now } }] } }),
+      this.chat.unreadTotal(user.id),
+      canModerate ? this.chat.openReports() : Promise.resolve(0),
     ]);
-    return { notifications, vocabDue, reviews };
+    return { notifications, vocabDue, reviews, notebookDue, chatUnread, chatReports };
   }
 
   async readAll(userId: string) {
@@ -64,5 +74,5 @@ export class NotificationsController {
   }
 }
 
-@Module({ controllers: [NotificationsController], providers: [NotificationsService] })
+@Module({ imports: [ChatModule], controllers: [NotificationsController], providers: [NotificationsService] })
 export class NotificationsModule {}

@@ -300,6 +300,10 @@ export interface NavBadges {
   notifications: number;
   vocabDue: number;
   reviews: number;
+  notebookDue: number;
+  chatUnread: number;
+  /** Open chat reports (moderators only). */
+  chatReports: number;
 }
 export interface NotificationsResponse {
   unread: number;
