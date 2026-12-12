@@ -1213,6 +1213,8 @@ model ExamSection {
   drawFilter   Json?   @map("draw_filter")
   readingId    String? @map("reading_id") @db.Uuid
   listeningId  String? @map("listening_id") @db.Uuid
+  /// Section layout for full mock exams: part title, preview seconds, question groups with instructions.
+  meta         Json?
 
   exam      Exam                  @relation(fields: [examId], references: [id], onDelete: Cascade)
   questions ExamSectionQuestion[]

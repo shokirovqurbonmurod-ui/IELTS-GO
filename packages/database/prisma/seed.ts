@@ -18,6 +18,7 @@ import { A2_COURSE } from './content/a2-course';
 import { SPEAKING_TASKS } from './content/speaking-tasks';
 import { WRITING_TASKS } from './content/writing-tasks';
 import { LISTENINGS, READINGS } from './content/practice';
+import { IELTS_LISTENING_TESTS, type MockQuestion } from './content/ielts-listening';
 
 const COURSES: SeedCourse[] = [A1_COURSE, A2_COURSE];
 
@@ -547,6 +548,66 @@ async function seedPractice() {
   return { readings: READINGS.length, listenings: LISTENINGS.length, created };
 }
 
+/** Question rows for one mock question: gap → GAP_FILL; multiple choice and matching → MULTIPLE_CHOICE with lettered options. */
+function mockQuestionRow(q: MockQuestion, maxWords: number | undefined, letters: string[] | undefined) {
+  if ('gap' in q) return { type: 'GAP_FILL' as const, prompt: q.gap, data: { n: q.n, answers: q.answers, maxWords: maxWords ?? 1 }, options: [] };
+  if ('mc' in q) {
+    return { type: 'MULTIPLE_CHOICE' as const, prompt: q.mc, data: { n: q.n }, options: q.options.map((text, i) => ({ label: 'ABC'[i]!, text, isCorrect: 'ABC'[i] === q.answer, sortOrder: i + 1 })) };
+  }
+  return { type: 'MULTIPLE_CHOICE' as const, prompt: q.match, data: { n: q.n, match: true }, options: (letters ?? []).map((l, i) => ({ label: l, text: l, isCorrect: l === q.answer, sortOrder: i + 1 })) };
+}
+
+/** Full IELTS-format listening tests (4 parts, 40 questions). Re-running updates texts and answers in place. */
+async function seedIeltsMocks() {
+  for (const test of IELTS_LISTENING_TESTS) {
+    const data = {
+      title: test.title, family: 'IELTS' as const, type: 'IELTS_ACADEMIC' as const, timeLimitMin: 45, randomize: false, status: 'PUBLISHED' as const, isDemo: false,
+      instructions: 'listening',
+    };
+    const exam = await prisma.exam.upsert({ where: { slug: test.slug }, update: data, create: { slug: test.slug, ...data } });
+    for (const [pi, part] of test.parts.entries()) {
+      const storageKey = `tts:ielts:${test.slug}:part${pi + 1}`;
+      const audio = await prisma.audioAsset.upsert({
+        where: { storageKey },
+        update: { transcript: part.script },
+        create: { storageKey, mimeType: 'text/x-tts-script', transcript: part.script, transcriptAllowed: true, licenseStatus: 'ORIGINAL', source: 'TTS' },
+      });
+      const listening =
+        (await prisma.listeningTask.findFirst({ where: { audioId: audio.id } })) ??
+        (await prisma.listeningTask.create({ data: { audioId: audio.id, title: part.title, level: 'B2', isIelts: true, maxPlays: 1, status: 'PUBLISHED' } }));
+      await prisma.listeningTask.update({ where: { id: listening.id }, data: { title: part.title } });
+      const meta = { title: part.title, preview: part.preview, groups: part.groups } as unknown as Prisma.InputJsonValue;
+      const section =
+        (await prisma.examSection.findFirst({ where: { examId: exam.id, sortOrder: pi + 1 } })) ??
+        (await prisma.examSection.create({ data: { examId: exam.id, title: `Part ${pi + 1}`, skill: 'LISTENING', sortOrder: pi + 1, listeningId: listening.id } }));
+      await prisma.examSection.update({ where: { id: section.id }, data: { title: `Part ${pi + 1}`, listeningId: listening.id, meta } });
+      const links = await prisma.examSectionQuestion.findMany({ where: { sectionId: section.id }, orderBy: { sortOrder: 'asc' } });
+      for (const [qi, q] of part.questions.entries()) {
+        const group = part.groups.find((g) => q.n >= g.from && q.n <= g.to);
+        const row = mockQuestionRow(q, group?.maxWords, group?.letters?.map((l) => l.letter));
+        const base = { type: row.type, prompt: row.prompt, data: row.data, skill: 'LISTENING' as const, level: 'B2' as const, tags: ['ielts-mock', test.slug], status: 'PUBLISHED' as const, audioId: audio.id };
+        const link = links[qi];
+        await prisma.$transaction(async (tx) => {
+          if (link) {
+            await tx.question.update({ where: { id: link.questionId }, data: base });
+            // Options are updated in place so saved answers (which store option ids) stay valid.
+            const old = await tx.questionOption.findMany({ where: { questionId: link.questionId }, orderBy: { sortOrder: 'asc' } });
+            for (const [oi, o] of row.options.entries()) {
+              if (old[oi]) await tx.questionOption.update({ where: { id: old[oi].id }, data: o });
+              else await tx.questionOption.create({ data: { ...o, questionId: link.questionId } });
+            }
+            if (old.length > row.options.length) await tx.questionOption.deleteMany({ where: { id: { in: old.slice(row.options.length).map((o) => o.id) } } });
+          } else {
+            const created = await tx.question.create({ data: { ...base, options: { create: row.options } } });
+            await tx.examSectionQuestion.create({ data: { sectionId: section.id, questionId: created.id, sortOrder: qi + 1 } });
+          }
+        });
+      }
+    }
+  }
+  return IELTS_LISTENING_TESTS.length;
+}
+
 async function seedExams() {
   for (const e of PRACTICE_EXAMS) {
     const level = e.level ? await prisma.level.findUniqueOrThrow({ where: { code: e.level } }) : null;
@@ -578,6 +639,7 @@ async function main() {
   console.log(`✔ Writing studio ready (${await seedWriting()} tasks)`);
   const practice = await seedPractice();
   console.log(`✔ Reading & listening ready (${practice.readings} passages, ${practice.listenings} recordings, ${practice.created} new)`);
+  console.log(`✔ IELTS listening tests ready (${await seedIeltsMocks()} full tests)`);
   const placement = await seedPlacement();
   console.log(`✔ Placement test ready (${placement.created} new items)`);
   console.log('✔ Reference data seeded (roles, permissions, levels, plans, achievements)');

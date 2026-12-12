@@ -89,7 +89,7 @@ export class ExamsService {
         where: {
           status: 'PUBLISHED',
           id: { notIn: picked },
-          NOT: { tags: { has: 'placement' } },
+          NOT: { tags: { hasSome: ['placement', 'ielts-mock'] } },
           ...(f.levels?.length ? { level: { in: f.levels } } : {}),
           ...(f.skills?.length ? { skill: { in: f.skills } } : {}),
           type: { in: f.types?.length ? f.types : ['MULTIPLE_CHOICE', 'GAP_FILL'] },

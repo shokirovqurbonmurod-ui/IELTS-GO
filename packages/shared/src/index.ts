@@ -17,3 +17,4 @@ export * from './community';
 export * from './ai';
 export * from './writing';
 export * from './practice';
+export * from './ielts';

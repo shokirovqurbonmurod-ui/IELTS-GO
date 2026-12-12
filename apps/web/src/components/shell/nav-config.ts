@@ -73,7 +73,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: '/placement', label: 'placement', icon: Gauge },
       { href: '/exams', label: 'examCenter', icon: ClipboardCheck },
-      { href: '/ielts', label: 'ielts', icon: GraduationCap, phase: 5 },
+      { href: '/ielts', label: 'ielts', icon: GraduationCap },
     ],
   },
   {
