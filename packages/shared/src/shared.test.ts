@@ -206,3 +206,17 @@ test('speakingMetrics: words, pace, variety, fillers', async () => {
   assert.ok(m.variety > 0.8 && m.variety <= 1);
   assert.deepEqual(speakingMetrics('', 10), { words: 0, wpm: 0, uniqueWords: 0, variety: 0, sentences: 0, avgSentence: 0, fillers: 0, longWords: 0 });
 });
+
+test('writingMetrics: words, paragraphs, linkers', async () => {
+  const { writingMetrics, feedbackReviewSchema: reviewSchema } = await import('./writing');
+  const m = writingMetrics('Some people prefer cities. However, others like villages.\n\nIn conclusion, both have benefits, for example clean air.');
+  assert.equal(m.words, 17);
+  assert.equal(m.sentences, 3);
+  assert.equal(m.paragraphs, 2);
+  assert.equal(m.linkers, 3); // however, in conclusion, for example
+  assert.deepEqual(writingMetrics('').words, 0);
+  assert.equal(reviewSchema.safeParse({ status: 'ADJUSTED' }).success, false);
+  assert.equal(reviewSchema.safeParse({ status: 'ADJUSTED', adjustedScore: 6.5 }).success, true);
+  assert.equal(reviewSchema.safeParse({ status: 'ADJUSTED', adjustedScore: 6.3 }).success, false);
+  assert.equal(reviewSchema.safeParse({ status: 'APPROVED' }).success, true);
+});

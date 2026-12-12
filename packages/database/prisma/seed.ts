@@ -16,6 +16,7 @@ import { PLACEMENT_V1 } from './content/placement-v1';
 import { A1_COURSE, type SeedCourse, type SeedQuestion } from './content/a1-course';
 import { A2_COURSE } from './content/a2-course';
 import { SPEAKING_TASKS } from './content/speaking-tasks';
+import { WRITING_TASKS } from './content/writing-tasks';
 
 const COURSES: SeedCourse[] = [A1_COURSE, A2_COURSE];
 
@@ -486,6 +487,17 @@ async function seedSpeaking() {
   return SPEAKING_TASKS.length;
 }
 
+async function seedWriting() {
+  for (const t of WRITING_TASKS) {
+    const rubric = { tips: t.tips, ...(t.chart ? { chart: t.chart } : {}) };
+    const data = { prompt: t.prompt, kind: t.kind, level: t.level, minWords: t.minWords, timeLimitMin: t.timeLimitMin, rubric, status: 'PUBLISHED' as const };
+    const prev = await prisma.writingTask.findFirst({ where: { title: t.title, lessonId: null } });
+    if (prev) await prisma.writingTask.update({ where: { id: prev.id }, data });
+    else await prisma.writingTask.create({ data: { title: t.title, ...data } });
+  }
+  return WRITING_TASKS.length;
+}
+
 async function seedExams() {
   for (const e of PRACTICE_EXAMS) {
     const level = e.level ? await prisma.level.findUniqueOrThrow({ where: { code: e.level } }) : null;
@@ -514,6 +526,7 @@ async function main() {
   }
   console.log(`✔ Test centre ready (${await seedExams()} tests)`);
   console.log(`✔ Speaking studio ready (${await seedSpeaking()} tasks)`);
+  console.log(`✔ Writing studio ready (${await seedWriting()} tasks)`);
   const placement = await seedPlacement();
   console.log(`✔ Placement test ready (${placement.created} new items)`);
   console.log('✔ Reference data seeded (roles, permissions, levels, plans, achievements)');

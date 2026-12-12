@@ -1,5 +1,5 @@
 import {
-  BookCheck, BookMarked, CreditCard, Crown, School, UsersRound, BookOpen, Brain, FileCheck2, NotebookPen, ShieldCheck, ClipboardCheck, Gauge, GraduationCap, Headphones, LayoutDashboard, Library,
+  BadgeCheck, BookCheck, BookMarked, CreditCard, Crown, School, UsersRound, BookOpen, Brain, FileCheck2, NotebookPen, ShieldCheck, ClipboardCheck, Gauge, GraduationCap, Headphones, LayoutDashboard, Library,
   MessagesSquare, Mic, PenLine, Route, Settings, Sparkles, Trophy, TrendingUp, Type,
 } from 'lucide-react';
 import type { Dictionary } from '@/i18n/dictionaries/en';
@@ -63,7 +63,7 @@ export const NAV: NavGroup[] = [
       { href: '/reading', label: 'reading', icon: BookOpen, phase: 3 },
       { href: '/listening', label: 'listening', icon: Headphones, phase: 3 },
       { href: '/speaking', label: 'speaking', icon: Mic },
-      { href: '/writing', label: 'writing', icon: PenLine, phase: 3 },
+      { href: '/writing', label: 'writing', icon: PenLine },
     ],
   },
   {
@@ -88,7 +88,10 @@ export const NAV: NavGroup[] = [
 
 NAV.push({
   label: 'teachGroup',
-  items: [{ href: '/mentor', label: 'mentor', icon: School, permission: 'class.manage' }],
+  items: [
+    { href: '/mentor', label: 'mentor', icon: School, permission: 'class.manage' },
+    { href: '/mentor/reviews', label: 'reviews', icon: BadgeCheck, permission: 'feedback.review' },
+  ],
 });
 
 NAV.push({
