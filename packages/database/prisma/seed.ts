@@ -464,6 +464,35 @@ async function seedStudyIndex(c: SeedCourse) {
   return { words, topics };
 }
 
+/** Test centre: level tests that draw fresh questions from the original course bank on every attempt. */
+const PRACTICE_EXAMS = [
+  { slug: 'level-test-a1', title: 'A1 level test', level: 'A1', minutes: 20, instructions: '20 questions from the A1 course: grammar and vocabulary. New questions on every attempt.',
+    sections: [{ title: 'Grammar', skill: 'GRAMMAR', count: 12, levels: ['A1'] }, { title: 'Vocabulary', skill: 'VOCABULARY', count: 8, levels: ['A1'] }] },
+  { slug: 'level-test-a2', title: 'A2 level test', level: 'A2', minutes: 20, instructions: '20 questions from the A2 course: grammar and vocabulary. New questions on every attempt.',
+    sections: [{ title: 'Grammar', skill: 'GRAMMAR', count: 12, levels: ['A2'] }, { title: 'Vocabulary', skill: 'VOCABULARY', count: 8, levels: ['A2'] }] },
+  { slug: 'grammar-sprint', title: 'Grammar sprint', level: null, minutes: 5, instructions: '10 quick grammar questions from A1 and A2. Beat the clock!',
+    sections: [{ title: 'Grammar', skill: 'GRAMMAR', count: 10, levels: ['A1', 'A2'] }] },
+] as const;
+
+async function seedExams() {
+  for (const e of PRACTICE_EXAMS) {
+    const level = e.level ? await prisma.level.findUniqueOrThrow({ where: { code: e.level } }) : null;
+    const data = {
+      title: e.title, family: 'INTERNAL' as const, type: 'PROGRESS_TEST' as const, levelId: level?.id ?? null, timeLimitMin: e.minutes,
+      passScorePct: 70, randomize: true, instructions: e.instructions, status: 'PUBLISHED' as const, isDemo: false,
+    };
+    const exam = await prisma.exam.upsert({ where: { slug: e.slug }, update: data, create: { slug: e.slug, ...data } });
+    await prisma.examSection.deleteMany({ where: { examId: exam.id } });
+    await prisma.examSection.createMany({
+      data: e.sections.map((sec, i) => ({
+        examId: exam.id, title: sec.title, skill: sec.skill, sortOrder: i + 1, drawCount: sec.count,
+        drawFilter: { levels: [...sec.levels], skills: [sec.skill], types: ['MULTIPLE_CHOICE', 'GAP_FILL'] },
+      })),
+    });
+  }
+  return PRACTICE_EXAMS.length;
+}
+
 async function main() {
   await seedReferenceData();
   for (const course of COURSES) {
@@ -471,6 +500,7 @@ async function main() {
     const index = await seedStudyIndex(course);
     console.log(`✔ Curriculum ready: ${course.title} (${lessons} new lessons, ${index.words} words, ${index.topics} grammar topics)`);
   }
+  console.log(`✔ Test centre ready (${await seedExams()} tests)`);
   const placement = await seedPlacement();
   console.log(`✔ Placement test ready (${placement.created} new items)`);
   console.log('✔ Reference data seeded (roles, permissions, levels, plans, achievements)');

@@ -327,6 +327,9 @@ model User {
   leagueMembers    LeagueMember[]
   promoRedemptions PromoRedemption[]
 
+  clubsHosted       SpeakingClub[] @relation("ClubHost")
+  clubRsvps         ClubRsvp[]
+
   @@index([status])
   @@map("users")
 }
@@ -1800,4 +1803,42 @@ model Notification {
 
   @@index([userId, readAt, createdAt])
   @@map("notifications")
+}
+
+/// Community speaking club: a live online conversation on a topic, hosted by a mentor.
+model SpeakingClub {
+  id          String     @id @default(uuid()) @db.Uuid
+  hostId      String     @map("host_id") @db.Uuid
+  title       String     @db.VarChar(120)
+  topic       String     @db.VarChar(200)
+  description String?    @db.VarChar(1000)
+  level       CefrLevel?
+  /// Discussion questions shown to members before the meeting.
+  prompts     String[]   @default([])
+  startsAt    DateTime   @map("starts_at") @db.Timestamptz(6)
+  durationMin Int        @default(60) @map("duration_min")
+  meetingUrl  String     @map("meeting_url") @db.VarChar(300)
+  capacity    Int        @default(12)
+  cancelledAt DateTime?  @map("cancelled_at") @db.Timestamptz(6)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  host  User       @relation("ClubHost", fields: [hostId], references: [id], onDelete: Cascade)
+  rsvps ClubRsvp[]
+
+  @@index([startsAt])
+  @@index([hostId])
+  @@map("speaking_clubs")
+}
+
+model ClubRsvp {
+  clubId    String   @map("club_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  club SpeakingClub @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([clubId, userId])
+  @@index([userId])
+  @@map("club_rsvps")
 }

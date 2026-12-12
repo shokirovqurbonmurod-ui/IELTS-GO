@@ -1,6 +1,6 @@
 import {
   BookCheck, BookMarked, CreditCard, Crown, School, UsersRound, BookOpen, Brain, FileCheck2, NotebookPen, ShieldCheck, ClipboardCheck, Gauge, GraduationCap, Headphones, LayoutDashboard, Library,
-  Mic, PenLine, Route, Settings, Sparkles, Trophy, TrendingUp, Type,
+  MessagesSquare, Mic, PenLine, Route, Settings, Sparkles, Trophy, TrendingUp, Type,
 } from 'lucide-react';
 import type { Dictionary } from '@/i18n/dictionaries/en';
 import { ADMIN_AREA_PERMISSIONS } from '@/components/admin/admin-nav-config';
@@ -38,6 +38,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: '/learning', label: 'learningPath', icon: Route },
       { href: '/groups', label: 'groups', icon: UsersRound },
+      { href: '/community', label: 'community', icon: MessagesSquare },
       { href: '/grammar', label: 'grammar', icon: Type },
       { href: '/vocabulary', label: 'vocabulary', icon: BookMarked },
     ],
@@ -69,7 +70,7 @@ export const NAV: NavGroup[] = [
     label: 'exams',
     items: [
       { href: '/placement', label: 'placement', icon: Gauge },
-      { href: '/exams', label: 'examCenter', icon: ClipboardCheck, phase: 5 },
+      { href: '/exams', label: 'examCenter', icon: ClipboardCheck },
       { href: '/ielts', label: 'ielts', icon: GraduationCap, phase: 5 },
     ],
   },

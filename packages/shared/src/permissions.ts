@@ -24,6 +24,7 @@ export const PERMISSIONS = {
   AUDIT_VIEW: 'audit.view',
   SETTINGS_MANAGE: 'settings.manage',
   MARKETING_MANAGE: 'marketing.manage',
+  CLUB_HOST: 'club.host',
 } as const;
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 
@@ -35,6 +36,7 @@ const TEACHER: PermissionKey[] = [
   P.ASSIGNMENT_MANAGE,
   P.FEEDBACK_REVIEW,
   P.STUDENT_PROGRESS_VIEW,
+  P.CLUB_HOST,
 ];
 const ADMIN: PermissionKey[] = [
   ...TEACHER,
@@ -67,7 +69,7 @@ export const ROLE_PERMISSIONS: Record<RoleName, PermissionKey[]> = {
 /** Permission keys grouped for the role builder UI. */
 export const PERMISSION_GROUPS: { key: 'learning' | 'teaching' | 'content' | 'admin'; permissions: PermissionKey[] }[] = [
   { key: 'learning', permissions: [P.LEARN, P.AI_USE] },
-  { key: 'teaching', permissions: [P.CLASS_MANAGE, P.ASSIGNMENT_MANAGE, P.FEEDBACK_REVIEW, P.STUDENT_PROGRESS_VIEW] },
+  { key: 'teaching', permissions: [P.CLASS_MANAGE, P.ASSIGNMENT_MANAGE, P.FEEDBACK_REVIEW, P.STUDENT_PROGRESS_VIEW, P.CLUB_HOST] },
   { key: 'content', permissions: [P.CONTENT_EDIT, P.CONTENT_PUBLISH, P.BOOK_LICENSE_MANAGE, P.QUESTION_BANK_MANAGE] },
   { key: 'admin', permissions: [P.USER_MANAGE, P.ROLE_MANAGE, P.BILLING_MANAGE, P.ANALYTICS_VIEW, P.AUDIT_VIEW, P.MARKETING_MANAGE, P.AI_SETTINGS_MANAGE, P.SETTINGS_MANAGE] },
 ];

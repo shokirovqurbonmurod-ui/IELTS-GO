@@ -175,7 +175,7 @@ export function LessonPlayer({ lesson }: { lesson: LessonView }) {
 
 type Answers = Record<string, string | null>;
 
-function isAnswered(q: ClientQuestion, v: string | null | undefined) {
+export function isAnswered(q: ClientQuestion, v: string | null | undefined) {
   if (v == null || !v.trim()) return false;
   if (q.type === 'ORDERING') return v.split(' ').length === (q.tokens?.length ?? 0);
   return true;
@@ -272,7 +272,7 @@ function ExerciseCard({ lessonId, exercise, onChecked }: { lessonId: string; exe
 }
 
 /** ORDERING answers are kept as token indexes in the UI and sent as the sentence. */
-function toApiValue(q: ClientQuestion, v: string | null) {
+export function toApiValue(q: ClientQuestion, v: string | null) {
   if (q.type !== 'ORDERING' || !v) return v;
   return v
     .split(' ')
@@ -280,11 +280,11 @@ function toApiValue(q: ClientQuestion, v: string | null) {
     .join(' ');
 }
 
-function tfngLabel(text: string, map: Record<string, string>) {
+export function tfngLabel(text: string, map: Record<string, string>) {
   return map[text] ?? text;
 }
 
-function QuestionInput({
+export function QuestionInput({
   q,
   value,
   onChange,
