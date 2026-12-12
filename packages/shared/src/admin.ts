@@ -309,3 +309,35 @@ export interface NotificationsResponse {
   unread: number;
   items: UserNotification[];
 }
+
+/* ---------------- Executive dashboard ---------------- */
+
+export type KpiUnit = 'count' | 'pct' | 'uzs' | 'min' | 'band' | 'usd' | 'hours';
+export type KpiSection = 'growth' | 'engagement' | 'learning' | 'revenue' | 'teaching' | 'community' | 'platform';
+
+export interface KpiTile {
+  key: string;
+  value: number | null;
+  unit: KpiUnit;
+  /** Same metric for the previous period of equal length (null when not comparable). */
+  prev: number | null;
+  /** Lower is better (failed payments, pending reviews…): flips the colour of the change. */
+  inverse?: boolean;
+  /** Admin page with the details. */
+  href?: string;
+}
+
+export interface KpiAlert {
+  key: 'staleReviews' | 'failedPayments' | 'openReports' | 'expiringSubs' | 'inactiveClasses';
+  n: number;
+  href: string;
+  level: 'warning' | 'critical';
+}
+
+export interface ExecutiveKpis {
+  generatedAt: string;
+  sections: { key: KpiSection; tiles: KpiTile[] }[];
+  alerts: KpiAlert[];
+  /** Last 30 days in Tashkent time, oldest first. */
+  daily: { date: string; signups: number; active: number; lessons: number; revenueUzs: number }[];
+}

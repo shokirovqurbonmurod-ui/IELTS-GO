@@ -19,13 +19,23 @@ import {
 import { CurrentUser, RequirePermissions, type RequestUser } from '../common/decorators.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { AdminService } from './admin.service.js';
+import { ExecutiveService } from './executive.service.js';
 
 /** Platform administration. Each route checks its own permission; custom roles combine them freely. */
 @ApiTags('admin')
 @ApiBearerAuth()
 @Controller('admin')
 export class AdminController {
-  constructor(private readonly admin: AdminService) {}
+  constructor(
+    private readonly admin: AdminService,
+    private readonly executive: ExecutiveService,
+  ) {}
+
+  @Get('executive')
+  @RequirePermissions(PERMISSIONS.ANALYTICS_VIEW)
+  executiveKpis() {
+    return this.executive.kpis();
+  }
 
   @Get('stats')
   @RequirePermissions(PERMISSIONS.ANALYTICS_VIEW)

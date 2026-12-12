@@ -1,5 +1,5 @@
 import {
-  Activity, BarChart3, Flag, BookOpen, CreditCard, Gauge, KeyRound, Library, ListChecks, Megaphone, MonitorSmartphone, ReceiptText, ScrollText, Server,
+  Activity, BarChart3, Flag, LayoutGrid, BookOpen, CreditCard, Gauge, KeyRound, Library, ListChecks, Megaphone, MonitorSmartphone, ReceiptText, ScrollText, Server,
   TicketPercent, Trophy, Users,
 } from 'lucide-react';
 import type { Dictionary } from '@/i18n/dictionaries/en';
@@ -20,6 +20,7 @@ export const ADMIN_NAV: { label: GroupKey; items: AdminNavItem[] }[] = [
   {
     label: 'analytics',
     items: [
+      { href: '/admin/executive', label: 'executive', icon: LayoutGrid, permission: 'analytics.view' },
       { href: '/admin', label: 'overview', icon: BarChart3, permission: 'analytics.view' },
       { href: '/admin/analytics/activity', label: 'activity', icon: Activity, permission: 'analytics.view' },
       { href: '/admin/analytics/lessons', label: 'lessons', icon: ListChecks, permission: 'analytics.view' },
