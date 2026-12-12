@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, Mic, PartyPopper, RotateCcw, Sparkles, X, XCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, Mic, PartyPopper, RotateCcw, Sparkles, Trophy, X, XCircle } from 'lucide-react';
 import { countWords, type ClientQuestion, type CompleteLessonResult, type ExerciseResult, type LessonExerciseView, type LessonView } from '@ea/shared';
 import { useI18n } from '@/i18n/client';
 import { fmt } from '@/i18n/format';
@@ -437,6 +437,20 @@ function ResultPanel({ lesson, result, onRetry }: { lesson: LessonView; result: 
           </p>
         )}
         {lesson.isUnitTest && result.unitPassed && result.nextLessonId && <p className="mt-3 text-sm font-medium text-success">{p.unitOpened}</p>}
+        {result.achievements?.length > 0 && (
+          <div className="mx-auto mt-5 max-w-sm rounded-2xl border border-warning/40 bg-warning/5 px-4 py-3" data-testid="new-badges">
+            <p className="text-sm font-semibold text-ink">{t.gamification.newBadge}</p>
+            <ul className="mt-2 flex flex-wrap justify-center gap-2">
+              {result.achievements.map((k) => (
+                <li key={k}>
+                  <Badge tone="warning">
+                    <Trophy className="size-3.5" aria-hidden /> {t.gamification.achievements[k as keyof typeof t.gamification.achievements]?.title ?? k}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <div className="mt-8 flex flex-col justify-center gap-2 sm:flex-row">
           {failed ? (

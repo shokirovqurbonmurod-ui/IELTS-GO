@@ -9,6 +9,7 @@ import { DashboardModule } from './dashboard/dashboard.module.js';
 import { PlacementModule } from './placement/placement.module.js';
 import { LearningModule } from './learning/learning.module.js';
 import { BooksModule } from './books/books.module.js';
+import { GamificationModule } from './gamification/gamification.module.js';
 import { HealthController } from './health/health.controller.js';
 
 /**
@@ -27,6 +28,7 @@ import { HealthController } from './health/health.controller.js';
     PlacementModule,
     LearningModule,
     BooksModule,
+    GamificationModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

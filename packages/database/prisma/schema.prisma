@@ -232,6 +232,23 @@ enum XpReason {
   ADMIN_ADJUSTMENT
 }
 
+enum LeagueTier {
+  BRONZE
+  SILVER
+  GOLD
+  PLATINUM
+  DIAMOND
+}
+
+enum CoinReason {
+  DAILY_MISSION
+  WEEKLY_CHALLENGE
+  ACHIEVEMENT
+  LEAGUE_REWARD
+  STREAK_FREEZE_PURCHASE
+  ADMIN_ADJUSTMENT
+}
+
 enum SubscriptionStatus {
   TRIALING
   ACTIVE
@@ -305,6 +322,9 @@ model User {
   assignmentSubs   AssignmentSubmission[]
   learnerMemories  LearnerMemory[]
   attendance       Attendance[]
+  coinTransactions CoinTransaction[]
+  streakFreezeUses StreakFreezeUse[]
+  leagueMembers    LeagueMember[]
 
   @@index([status])
   @@map("users")
@@ -325,6 +345,9 @@ model Profile {
   placementCompletedAt DateTime?      @map("placement_completed_at") @db.Timestamptz(6)
   learningGoal        LearningGoal?   @map("learning_goal")
   onboardedAt         DateTime?       @map("onboarded_at") @db.Timestamptz(6)
+  /// Streak freezes in the inventory (bought with coins, max 2).
+  streakFreezes       Int             @default(0) @map("streak_freezes")
+  leagueTier          LeagueTier      @default(BRONZE) @map("league_tier")
   updatedAt           DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1462,6 +1485,8 @@ model Achievement {
   /// { type: "streak", days: 7 } | { type: "words_mastered", count: 500 } ...
   criteria    Json
   xpReward    Int     @default(0) @map("xp_reward")
+  coinReward  Int     @default(0) @map("coin_reward")
+  sortOrder   Int     @default(0) @map("sort_order")
   isActive    Boolean @default(true) @map("is_active")
 
   users UserAchievement[]
@@ -1480,6 +1505,66 @@ model UserAchievement {
   @@id([userId, achievementId])
   @@index([achievementId])
   @@map("user_achievements")
+}
+
+/// Coin ledger: the balance is the sum. source_key makes every reward idempotent.
+model CoinTransaction {
+  id        String     @id @default(uuid()) @db.Uuid
+  userId    String     @map("user_id") @db.Uuid
+  amount    Int
+  reason    CoinReason
+  sourceKey String     @map("source_key") @db.VarChar(120)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, sourceKey])
+  @@index([userId, createdAt])
+  @@map("coin_transactions")
+}
+
+/// A missed day covered by a streak freeze (keeps the streak, adds no day to it).
+model StreakFreezeUse {
+  userId    String   @map("user_id") @db.Uuid
+  date      DateTime @db.Date
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, date])
+  @@map("streak_freeze_uses")
+}
+
+/// Weekly league group: up to 30 learners of one tier for one week (weeks start Monday, Asia/Tashkent).
+model LeagueGroup {
+  id        String     @id @default(uuid()) @db.Uuid
+  weekStart DateTime   @map("week_start") @db.Date
+  tier      LeagueTier
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  members LeagueMember[]
+
+  @@index([weekStart, tier])
+  @@map("league_groups")
+}
+
+model LeagueMember {
+  groupId   String      @map("group_id") @db.Uuid
+  userId    String      @map("user_id") @db.Uuid
+  weekStart DateTime    @map("week_start") @db.Date
+  joinedAt  DateTime    @default(now()) @map("joined_at") @db.Timestamptz(6)
+  /// Filled when the week is settled for this learner.
+  finalRank Int?        @map("final_rank")
+  finalXp   Int?        @map("final_xp")
+  newTier   LeagueTier? @map("new_tier")
+  settledAt DateTime?   @map("settled_at") @db.Timestamptz(6)
+
+  group LeagueGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, userId])
+  @@unique([userId, weekStart])
+  @@map("league_members")
 }
 
 model Certificate {

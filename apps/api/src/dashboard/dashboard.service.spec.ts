@@ -19,6 +19,7 @@ function fakePrisma(overrides: Record<string, unknown> = {}) {
     studentWord: { count: async () => 3 },
     vocabularyWord: { findMany: empty },
     examSchedule: { findMany: empty },
+    streakFreezeUse: { findMany: empty },
     ...overrides,
   };
   return { client } as never;
@@ -26,7 +27,8 @@ function fakePrisma(overrides: Record<string, unknown> = {}) {
 
 describe('DashboardService', () => {
   it('aggregates goal, streak, weekly chart and skills from records', async () => {
-    const svc = new DashboardService(fakePrisma());
+    const gamification = { sync: async () => [] };
+    const svc = new DashboardService(fakePrisma(), gamification as never);
     const d = await svc.getForUser('u1', new Date('2026-12-11T10:00:00Z'));
     expect(d.user.firstName).toBe('Aziza');
     expect(d.dailyGoal).toEqual({ goalMinutes: 20, minutesToday: 12, completed: false });

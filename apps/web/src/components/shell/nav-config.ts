@@ -1,5 +1,5 @@
 import {
-  BookCheck, BookMarked, BookOpen, Brain, FileCheck2, NotebookPen, ShieldCheck, ClipboardCheck, Gauge, GraduationCap, Headphones, LayoutDashboard, Library,
+  BookCheck, BookMarked, Crown, BookOpen, Brain, FileCheck2, NotebookPen, ShieldCheck, ClipboardCheck, Gauge, GraduationCap, Headphones, LayoutDashboard, Library,
   Mic, PenLine, Route, Settings, Sparkles, Trophy, TrendingUp, Type,
 } from 'lucide-react';
 import type { Dictionary } from '@/i18n/dictionaries/en';
@@ -73,7 +73,8 @@ export const NAV: NavGroup[] = [
     label: 'account',
     items: [
       { href: '/progress', label: 'progress', icon: TrendingUp, phase: 6 },
-      { href: '/achievements', label: 'achievements', icon: Trophy, phase: 6 },
+      { href: '/achievements', label: 'achievements', icon: Trophy },
+      { href: '/league', label: 'league', icon: Crown },
       { href: '/settings', label: 'settings', icon: Settings },
     ],
   },

@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import {
-  ArrowRight, BookMarked, CalendarClock, Compass, Flame, Info, PlayCircle, Sparkles, Star, Target, TrendingUp, Trophy, Zap,
+  ArrowRight, BookMarked, CalendarClock, CheckCircle2, Coins, Compass, Crown, Flame, Info, PlayCircle, Sparkles, Star, Target, TrendingUp, Trophy, Zap,
 } from 'lucide-react';
-import type { DashboardResponse } from '@ea/shared';
+import type { DashboardResponse, GamificationSummary } from '@ea/shared';
 import { apiFetch } from '@/lib/api';
 import { getDictionary } from '@/i18n';
 import { fmt } from '@/i18n/format';
@@ -25,7 +25,7 @@ function greetingKey(hour: number) {
 }
 
 export default async function DashboardPage() {
-  const [{ t, locale }, d] = await Promise.all([getDictionary(), apiFetch<DashboardResponse>('/dashboard')]);
+  const [{ t, locale }, d, gam] = await Promise.all([getDictionary(), apiFetch<DashboardResponse>('/dashboard'), apiFetch<GamificationSummary>('/gamification')]);
   if (!d.user.onboarded) redirect('/onboarding');
   const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Asia/Tashkent' }).format(new Date()));
   const goalPct = (d.dailyGoal.minutesToday / d.dailyGoal.goalMinutes) * 100;
@@ -149,6 +149,43 @@ export default async function DashboardPage() {
           </Card>
         </Reveal>
       </div>
+
+      {/* Today's missions, coins, XP level */}
+      <Reveal delay={0.05}>
+        <Card data-testid="dashboard-missions">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+            <div className="flex items-center gap-4 lg:w-64 lg:shrink-0">
+              <div className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand-gradient font-display text-xl font-bold text-white">{gam.level.level}</div>
+              <div className="min-w-0">
+                <p className="font-display text-base font-semibold">{fmt(t.gamification.level, { n: gam.level.level })}</p>
+                <p className="flex items-center gap-3 text-xs text-ink-faint">
+                  <span className="inline-flex items-center gap-1 font-semibold text-warning">
+                    <Coins className="size-3.5" aria-hidden /> {gam.coins}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Crown className="size-3.5" aria-hidden /> {t.gamification.tiers[gam.leagueTier]}
+                  </span>
+                </p>
+                <ProgressBar value={(gam.level.xpInLevel / gam.level.xpForNext) * 100} className="mt-2 h-1.5" label={fmt(t.gamification.level, { n: gam.level.level })} />
+              </div>
+            </div>
+            <ul className="grid flex-1 gap-2 sm:grid-cols-3">
+              {gam.missions.map((m) => (
+                <li key={m.key} className="rounded-xl bg-surface-muted px-3 py-2.5">
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-ink">
+                    {m.progress >= m.target ? <CheckCircle2 className="size-3.5 shrink-0 text-success" aria-hidden /> : <Target className="size-3.5 shrink-0 text-ink-faint" aria-hidden />}
+                    <span className="truncate">{fmt(t.gamification.mission[m.key], { n: m.target })}</span>
+                  </p>
+                  <ProgressBar value={(m.progress / m.target) * 100} className="mt-2 h-1.5" label={t.gamification.mission[m.key]} />
+                </li>
+              ))}
+            </ul>
+            <LinkButton href="/achievements" variant="secondary" size="sm" className="shrink-0" icon={<ArrowRight className="size-4" />}>
+              {t.gamification.missions}
+            </LinkButton>
+          </div>
+        </Card>
+      </Reveal>
 
       <div className="grid gap-4 xl:grid-cols-3">
         {/* Continue learning */}

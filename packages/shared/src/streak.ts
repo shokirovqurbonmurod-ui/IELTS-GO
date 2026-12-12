@@ -7,25 +7,29 @@ export function computeStreak(
   days: Array<{ date: string; minutes: number }>,
   today: string,
   minMinutes = 1,
+  /** Days covered by a streak freeze: they keep the streak alive but do not add to it. */
+  frozenDates: string[] = [],
 ): { current: number; longest: number; studiedToday: boolean } {
   const active = new Set(days.filter((d) => d.minutes >= minMinutes).map((d) => d.date));
+  const frozen = new Set(frozenDates.filter((d) => !active.has(d)));
   const studiedToday = active.has(today);
 
   // Current streak: count back from today (or yesterday if today not studied yet).
   let current = 0;
   let cursor = studiedToday ? today : addDays(today, -1);
-  while (active.has(cursor)) {
-    current++;
+  while (active.has(cursor) || frozen.has(cursor)) {
+    if (active.has(cursor)) current++;
     cursor = addDays(cursor, -1);
   }
 
-  // Longest streak across all provided days.
-  const sorted = [...active].sort();
+  // Longest streak across all provided days (frozen days bridge gaps).
+  const sorted = [...new Set([...active, ...frozen])].sort();
   let longest = 0;
   let run = 0;
   let prev: string | null = null;
   for (const d of sorted) {
-    run = prev !== null && addDays(prev, 1) === d ? run + 1 : 1;
+    const add = active.has(d) ? 1 : 0;
+    run = prev !== null && addDays(prev, 1) === d ? run + add : add;
     longest = Math.max(longest, run);
     prev = d;
   }

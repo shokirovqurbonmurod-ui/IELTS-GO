@@ -97,6 +97,8 @@ export interface CompleteLessonResult {
   xpAwarded: number;
   unitPassed: boolean;
   nextLessonId: string | null;
+  /** Keys of badges earned by this completion. */
+  achievements: string[];
 }
 
 export interface PathLesson {

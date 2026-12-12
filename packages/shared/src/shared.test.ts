@@ -7,6 +7,7 @@ import { computeUnlocks, countWords, normalizeAnswer } from './curriculum';
 import { estimatePlacement, nextPlacementLevel, onboardingSchema } from './placement';
 import type { CefrLevel } from './constants';
 import { createBookSchema, sniffImageMime } from './books';
+import { dailyMissions, leagueZones, planFreezes, settleLeague, weekStartOf, xpLevel } from './gamification';
 
 test('addDays crosses month boundaries', () => {
   assert.equal(addDays('2026-03-01', -1), '2026-02-28');
@@ -123,4 +124,41 @@ test('books: only ORIGINAL or LICENSED (with reference) and confirmed rights are
   assert.equal(createBookSchema.safeParse({ ...base, licenseStatus: 'ORIGINAL', rightsConfirmed: false }).success, false);
   assert.equal(sniffImageMime(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])), 'image/jpeg');
   assert.equal(sniffImageMime(new TextEncoder().encode('%PDF-1.7 xxxx')), null);
+});
+
+test('gamification: XP levels', () => {
+  assert.deepEqual(xpLevel(0), { level: 1, xpInLevel: 0, xpForNext: 100, totalXp: 0 });
+  assert.equal(xpLevel(99).level, 1);
+  assert.equal(xpLevel(100).level, 2);
+  assert.deepEqual(xpLevel(260), { level: 3, xpInLevel: 10, xpForNext: 200, totalXp: 260 });
+});
+
+test('gamification: streak freezes bridge a short gap only', () => {
+  // studied 1st–3rd, missed 4th, today is 5th → freeze the 4th
+  assert.deepEqual(planFreezes(['2026-12-01', '2026-12-02', '2026-12-03'], [], '2026-12-05', 1), ['2026-12-04']);
+  // two missed days but only one freeze → nothing is wasted
+  assert.deepEqual(planFreezes(['2026-12-01', '2026-12-02'], [], '2026-12-05', 1), []);
+  assert.deepEqual(planFreezes(['2026-12-01', '2026-12-02'], [], '2026-12-05', 2), ['2026-12-03', '2026-12-04']);
+  // studied yesterday → nothing to freeze
+  assert.deepEqual(planFreezes(['2026-12-04'], [], '2026-12-05', 2), []);
+  // the frozen day keeps the streak but does not add to it
+  const s = computeStreak([{ date: '2026-12-02', minutes: 5 }, { date: '2026-12-03', minutes: 5 }, { date: '2026-12-05', minutes: 5 }], '2026-12-05', 1, ['2026-12-04']);
+  assert.equal(s.current, 3);
+  assert.equal(computeStreak([{ date: '2026-12-03', minutes: 5 }, { date: '2026-12-05', minutes: 5 }], '2026-12-05').current, 1);
+});
+
+test('gamification: missions, weeks and league zones', () => {
+  const m = dailyMissions('2026-12-12', 20);
+  assert.equal(m.length, 3);
+  assert.deepEqual(dailyMissions('2026-12-12', 20), m, 'same missions for the same day');
+  assert.equal(weekStartOf('2026-12-12'), '2026-12-07'); // Saturday → Monday
+  assert.equal(weekStartOf('2026-12-07'), '2026-12-07');
+  assert.equal(weekStartOf('2026-12-13'), '2026-12-07'); // Sunday
+  assert.deepEqual(leagueZones(30, 'SILVER'), { promote: 7, demote: 5 });
+  assert.deepEqual(leagueZones(30, 'BRONZE').demote, 0);
+  assert.equal(settleLeague(1, 30, 'BRONZE'), 'SILVER');
+  assert.equal(settleLeague(30, 30, 'GOLD'), 'SILVER');
+  assert.equal(settleLeague(15, 30, 'GOLD'), 'GOLD');
+  assert.equal(settleLeague(1, 30, 'DIAMOND'), 'DIAMOND');
+  assert.equal(settleLeague(2, 3, 'BRONZE'), 'BRONZE'); // small group: only the winner moves up
 });

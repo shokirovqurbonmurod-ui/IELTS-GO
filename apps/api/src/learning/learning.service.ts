@@ -22,6 +22,7 @@ import {
   type Skill,
 } from '@ea/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { GamificationService } from '../gamification/gamification.service.js';
 
 type QuestionData = { answers?: string[]; answer?: string; minWords?: number } | null;
 
@@ -35,7 +36,10 @@ const seededRank = (seed: string, v: string) => createHash('sha256').update(seed
  */
 @Injectable()
 export class LearningService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly gamification: GamificationService,
+  ) {}
 
   private get db() {
     return this.prisma.client;
@@ -293,7 +297,8 @@ export class LearningService {
     const passed = !isTest || score >= unit.passScore;
     const prev = lesson.progress[0];
     const firstCompletion = passed && !prev?.completedAt;
-    const minutes = Math.round(dto.timeSpentSec / 60);
+    // Partial minutes round up, so a finished lesson always counts as a study day.
+    const minutes = Math.ceil(dto.timeSpentSec / 60);
     const bestScore = Math.max(score, prev?.score == null ? 0 : Number(prev.score));
 
     const profile = await this.db.profile.findUniqueOrThrow({ where: { userId }, select: { timezone: true, dailyGoalMinutes: true } });
@@ -349,6 +354,10 @@ export class LearningService {
 
     const after = await this.getPath(userId);
     const unitAfter = after.courses.flatMap((c) => c.units).find((u) => u.id === unit.id);
+    if (after.courses.find((c) => c.id === course.id)?.completed) {
+      await this.db.enrollment.updateMany({ where: { userId, courseId: course.id, completedAt: null }, data: { completedAt: now } });
+    }
+    const achievements = await this.gamification.sync(userId, now);
     return {
       completed: passed,
       passed,
@@ -357,6 +366,7 @@ export class LearningService {
       xpAwarded: xp,
       unitPassed: !!unitAfter?.passed,
       nextLessonId: passed ? (next?.id ?? null) : null,
+      achievements,
     };
   }
 }

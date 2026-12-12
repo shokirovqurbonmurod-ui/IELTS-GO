@@ -56,14 +56,24 @@ async function seedReferenceData() {
 
   // Achievements — all tied to real learning outcomes, not clicks.
   const achievements = [
-    { key: 'first_lesson', title: 'First Step', description: 'Complete your first lesson', icon: 'footprints', criteria: { type: 'lessons_completed', count: 1 }, xpReward: 10 },
-    { key: 'streak_7', title: 'One Week Strong', description: 'Study 7 days in a row', icon: 'flame', criteria: { type: 'streak', days: 7 }, xpReward: 50 },
-    { key: 'streak_30', title: 'Habit Builder', description: 'Study 30 days in a row', icon: 'flame', criteria: { type: 'streak', days: 30 }, xpReward: 200 },
-    { key: 'words_100', title: 'Word Collector', description: 'Master 100 words (passed spaced reviews)', icon: 'book-open', criteria: { type: 'words_mastered', count: 100 }, xpReward: 100 },
-    { key: 'unit_passed', title: 'Unit Champion', description: 'Pass a unit test', icon: 'trophy', criteria: { type: 'unit_tests_passed', count: 1 }, xpReward: 50 },
+    { key: 'first_lesson', title: 'First Step', description: 'Complete your first lesson', icon: 'footprints', criteria: { type: 'lessons_completed', count: 1 }, coinReward: 10 },
+    { key: 'placement_done', title: 'Know Your Level', description: 'Finish the placement test', icon: 'gauge', criteria: { type: 'placement', count: 1 }, coinReward: 10 },
+    { key: 'streak_3', title: 'Warming Up', description: 'Study 3 days in a row', icon: 'flame', criteria: { type: 'streak', days: 3 }, coinReward: 15 },
+    { key: 'lessons_10', title: 'Getting Serious', description: 'Complete 10 lessons', icon: 'book-open', criteria: { type: 'lessons_completed', count: 10 }, coinReward: 30 },
+    { key: 'unit_passed', title: 'Unit Champion', description: 'Pass a unit test', icon: 'trophy', criteria: { type: 'unit_tests_passed', count: 1 }, coinReward: 30 },
+    { key: 'perfect_10', title: 'Sharp Shooter', description: 'Score 100% on 10 different exercises', icon: 'target', criteria: { type: 'perfect_exercises', count: 10 }, coinReward: 30 },
+    { key: 'streak_7', title: 'One Week Strong', description: 'Study 7 days in a row', icon: 'flame', criteria: { type: 'streak', days: 7 }, coinReward: 40 },
+    { key: 'xp_1000', title: 'Thousand Club', description: 'Earn 1,000 XP', icon: 'zap', criteria: { type: 'xp_total', count: 1000 }, coinReward: 50 },
+    { key: 'league_gold', title: 'Golden League', description: 'Reach the Gold league', icon: 'medal', criteria: { type: 'league_tier', tier: 'GOLD' }, coinReward: 50 },
+    { key: 'lessons_50', title: 'Marathon Learner', description: 'Complete 50 lessons', icon: 'library', criteria: { type: 'lessons_completed', count: 50 }, coinReward: 100 },
+    { key: 'course_completed', title: 'Level Up', description: 'Complete a whole CEFR course', icon: 'graduation-cap', criteria: { type: 'courses_completed', count: 1 }, coinReward: 100 },
+    { key: 'words_100', title: 'Word Collector', description: 'Master 100 words (passed spaced reviews)', icon: 'book-marked', criteria: { type: 'words_mastered', count: 100 }, coinReward: 100 },
+    { key: 'streak_30', title: 'Habit Builder', description: 'Study 30 days in a row', icon: 'flame', criteria: { type: 'streak', days: 30 }, coinReward: 150 },
   ];
-  for (const a of achievements) {
-    await prisma.achievement.upsert({ where: { key: a.key }, update: {}, create: a });
+  // Badges reward coins, not XP: XP comes only from real learning.
+  for (const [i, a] of achievements.entries()) {
+    const data = { ...a, xpReward: 0, sortOrder: i + 1, isActive: true };
+    await prisma.achievement.upsert({ where: { key: a.key }, update: data, create: data });
   }
 }
 

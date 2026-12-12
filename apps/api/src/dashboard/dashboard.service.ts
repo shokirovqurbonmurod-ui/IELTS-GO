@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { addDays, computeStreak, SKILLS, toLocalIsoDate, type DashboardResponse, type Skill } from '@ea/shared';
+import { GamificationService } from '../gamification/gamification.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 const isoDate = (d: Date) => d.toISOString().slice(0, 10);
@@ -12,16 +13,21 @@ const firstName = (full: string) => full.trim().split(/\s+/)[0] ?? full;
  */
 @Injectable()
 export class DashboardService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly gamification: GamificationService,
+  ) {}
 
   async getForUser(userId: string, now = new Date()): Promise<DashboardResponse> {
     const db = this.prisma.client;
+    await this.gamification.sync(userId, now); // applies streak freezes before the streak is shown
     const profile = await db.profile.findUnique({ where: { userId } });
     if (!profile) throw new NotFoundException('Profile not found');
 
     const today = toLocalIsoDate(now, profile.timezone);
     const weekStart = addDays(today, -6);
 
+    const frozen = await db.streakFreezeUse.findMany({ where: { userId, date: { gte: new Date(`${addDays(today, -400)}T00:00:00Z`) } }, select: { date: true } });
     const [activity, xpTotal, enrollments, skillRows, completedCount, inProgress] = await Promise.all([
       db.dailyActivity.findMany({
         where: { userId, date: { gte: new Date(`${addDays(today, -400)}T00:00:00Z`) } },
@@ -135,7 +141,7 @@ export class DashboardService {
         onboarded: profile.onboardedAt !== null,
       },
       dailyGoal: { goalMinutes: profile.dailyGoalMinutes, minutesToday, completed: minutesToday >= profile.dailyGoalMinutes },
-      streak: computeStreak(days, today),
+      streak: computeStreak(days, today, 1, frozen.map((f) => isoDate(f.date))),
       xp: { total: xpTotal._sum.amount ?? 0, thisWeek: xpThisWeek },
       weekly,
       lessons: { completed: completedCount, totalInPath: pathLessons.length },
