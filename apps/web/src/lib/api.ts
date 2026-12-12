@@ -49,3 +49,15 @@ export async function apiFetch<T>(path: string, { body, auth = true, headers, ..
   }
   return data as T;
 }
+
+/** Like apiFetch but returns the raw Response (for streaming images through the BFF). */
+export async function apiRaw(path: string, init: RequestInit = {}): Promise<Response> {
+  const h = new Headers(init.headers);
+  const token = (await cookies()).get(ACCESS_COOKIE)?.value;
+  if (token) h.set('authorization', `Bearer ${token}`);
+  try {
+    return await fetch(`${config.apiUrl}/api/v1${path}`, { ...init, headers: h, cache: 'no-store' });
+  } catch {
+    return new Response(JSON.stringify({ code: 'network' }), { status: 502, headers: { 'content-type': 'application/json' } });
+  }
+}

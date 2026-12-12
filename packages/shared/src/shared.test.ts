@@ -6,6 +6,7 @@ import { scheduleReview, INITIAL_SRS_STATE } from './srs';
 import { computeUnlocks, countWords, normalizeAnswer } from './curriculum';
 import { estimatePlacement, nextPlacementLevel, onboardingSchema } from './placement';
 import type { CefrLevel } from './constants';
+import { createBookSchema, sniffImageMime } from './books';
 
 test('addDays crosses month boundaries', () => {
   assert.equal(addDays('2026-03-01', -1), '2026-02-28');
@@ -111,4 +112,15 @@ test('answer normalisation and word count', () => {
   assert.equal(normalizeAnswer('  I’M   From Tashkent. '), "i'm from tashkent");
   assert.equal(normalizeAnswer('Are'), 'are');
   assert.equal(countWords('My name is Aziz. I am 16 — and I like football!'), 11);
+});
+
+test('books: only ORIGINAL or LICENSED (with reference) and confirmed rights are accepted', () => {
+  const base = { title: 'IELTS GO Elementary', category: 'STUDENT_BOOK', level: 'A1', rightsConfirmed: true } as const;
+  assert.equal(createBookSchema.safeParse({ ...base, licenseStatus: 'ORIGINAL' }).success, true);
+  assert.equal(createBookSchema.safeParse({ ...base, licenseStatus: 'LICENSED' }).success, false);
+  assert.equal(createBookSchema.safeParse({ ...base, licenseStatus: 'LICENSED', licenseReference: 'OUP-2026-17' }).success, true);
+  assert.equal(createBookSchema.safeParse({ ...base, licenseStatus: 'REFERENCE_ONLY' }).success, false);
+  assert.equal(createBookSchema.safeParse({ ...base, licenseStatus: 'ORIGINAL', rightsConfirmed: false }).success, false);
+  assert.equal(sniffImageMime(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])), 'image/jpeg');
+  assert.equal(sniffImageMime(new TextEncoder().encode('%PDF-1.7 xxxx')), null);
 });

@@ -1,5 +1,5 @@
 import {
-  BookMarked, BookOpen, Brain, ClipboardCheck, Gauge, GraduationCap, Headphones, LayoutDashboard, Library,
+  BookCheck, BookMarked, BookOpen, Brain, FileCheck2, NotebookPen, ShieldCheck, ClipboardCheck, Gauge, GraduationCap, Headphones, LayoutDashboard, Library,
   Mic, PenLine, Route, Settings, Sparkles, Trophy, TrendingUp, Type,
 } from 'lucide-react';
 import type { Dictionary } from '@/i18n/dictionaries/en';
@@ -12,6 +12,8 @@ export interface NavItem {
   icon: typeof LayoutDashboard;
   /** Roadmap phase in which the section ships. Undefined = available now. */
   phase?: number;
+  /** Shown only to users holding this permission (the API enforces it too). */
+  permission?: string;
 }
 
 export interface NavGroup {
@@ -32,9 +34,22 @@ export const NAV: NavGroup[] = [
     label: 'learn',
     items: [
       { href: '/learning', label: 'learningPath', icon: Route },
-      { href: '/books', label: 'books', icon: Library, phase: 2 },
       { href: '/grammar', label: 'grammar', icon: Type, phase: 2 },
       { href: '/vocabulary', label: 'vocabulary', icon: BookMarked, phase: 2 },
+    ],
+  },
+  {
+    label: 'booksGroup',
+    items: [
+      { href: '/books/student-books', label: 'studentBooks', icon: Library },
+      { href: '/books/workbooks', label: 'workbooks', icon: NotebookPen },
+    ],
+  },
+  {
+    label: 'answersGroup',
+    items: [
+      { href: '/books/student-book-answers', label: 'studentBookAnswers', icon: BookCheck },
+      { href: '/books/workbook-answers', label: 'workbookAnswers', icon: FileCheck2 },
     ],
   },
   {
@@ -63,6 +78,16 @@ export const NAV: NavGroup[] = [
     ],
   },
 ];
+
+NAV.push({
+  label: 'adminGroup',
+  items: [{ href: '/admin/books', label: 'adminBooks', icon: ShieldCheck, permission: 'book.license.manage' }],
+});
+
+/** Navigation filtered by the user's permissions (empty groups are dropped). */
+export function navFor(permissions: readonly string[]): NavGroup[] {
+  return NAV.map((g) => ({ ...g, items: g.items.filter((i) => !i.permission || permissions.includes(i.permission)) })).filter((g) => g.items.length);
+}
 
 export const ALL_NAV_ITEMS = NAV.flatMap((g) => g.items);
 export const BrainIcon = Brain;

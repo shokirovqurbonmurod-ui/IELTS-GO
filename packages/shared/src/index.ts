@@ -8,3 +8,4 @@ export * from './permissions';
 export * from './plans';
 export * from './placement';
 export * from './curriculum';
+export * from './books';

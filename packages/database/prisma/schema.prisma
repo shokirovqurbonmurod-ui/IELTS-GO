@@ -89,6 +89,8 @@ enum LessonType {
 enum BookCategory {
   STUDENT_BOOK
   WORKBOOK
+  STUDENT_BOOK_ANSWERS
+  WORKBOOK_ANSWERS
   TEACHER_RESOURCE
   GRAMMAR
   VOCABULARY
@@ -473,6 +475,8 @@ model Book {
   licenseStatus    LicenseStatus @map("license_status")
   licenseReference String?       @map("license_reference") // contract no. / expiry, admin only
   externalUrl      String?       @map("external_url")
+  /// Number of uploaded page images (book_pages). Only ORIGINAL or LICENSED books may have pages.
+  pageCount        Int           @default(0) @map("page_count")
   status           ContentStatus @default(DRAFT)
   isDemo           Boolean       @default(false) @map("is_demo")
   createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -481,10 +485,28 @@ model Book {
   level     Level?     @relation(fields: [levelId], references: [id], onDelete: SetNull)
   units     Unit[]
   bookmarks Bookmark[]
+  pages     BookPage[]
 
   @@index([levelId, category])
   @@index([status])
   @@map("books")
+}
+
+/// One page of a book as an image. Served only through the authenticated reader (never as a file download).
+model BookPage {
+  bookId     String   @map("book_id") @db.Uuid
+  pageNumber Int      @map("page_number")
+  mime       String   @db.VarChar(20)
+  width      Int
+  height     Int
+  bytes      Int
+  data       Bytes
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@id([bookId, pageNumber])
+  @@map("book_pages")
 }
 
 /// A Unit belongs to a Course and may optionally map to a Book unit ("Book unit 3 → our Unit 3").

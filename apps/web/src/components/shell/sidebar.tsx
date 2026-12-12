@@ -10,15 +10,15 @@ import { fmt } from '@/i18n/format';
 import { cn } from '@/lib/cn';
 import { Logo } from '@/components/ui/misc';
 import { logoutAction } from '@/app/actions';
-import { NAV } from './nav-config';
+import { navFor } from './nav-config';
 
-function NavList({ onNavigate }: { onNavigate?: () => void }) {
+function NavList({ onNavigate, permissions }: { onNavigate?: () => void; permissions: string[] }) {
   const { t } = useI18n();
   const pathname = usePathname();
 
   return (
     <nav aria-label="Main" className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
-      {NAV.map((group) => (
+      {navFor(permissions).map((group) => (
         <div key={group.label}>
           <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">{t.nav[group.label]}</p>
           <ul className="space-y-0.5">
@@ -74,7 +74,7 @@ function LogoutButton() {
 }
 
 /** Desktop: fixed glass sidebar. Mobile/tablet: slide-over drawer opened from the top bar. */
-export function Sidebar() {
+export function Sidebar({ permissions }: { permissions: string[] }) {
   return (
     <aside className="glass fixed inset-y-3 left-3 z-30 hidden w-64 flex-col rounded-[1.5rem] lg:flex">
       <div className="px-5 pb-5 pt-5">
@@ -82,13 +82,13 @@ export function Sidebar() {
           <Logo />
         </Link>
       </div>
-      <NavList />
+      <NavList permissions={permissions} />
       <LogoutButton />
     </aside>
   );
 }
 
-export function MobileNav() {
+export function MobileNav({ permissions }: { permissions: string[] }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false); // links close the drawer via onNavigate
   useEffect(() => {
@@ -133,7 +133,7 @@ export function MobileNav() {
                   <X className="size-5" />
                 </button>
               </div>
-              <NavList onNavigate={() => setOpen(false)} />
+              <NavList permissions={permissions} onNavigate={() => setOpen(false)} />
               <LogoutButton />
             </motion.aside>
           </>
