@@ -11,7 +11,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
 
   return (
     <div className="min-h-dvh">
-      <Sidebar permissions={user.permissions} />
+      <Sidebar permissions={user.permissions} roles={user.roles} />
       <div className="px-4 pb-28 sm:px-6 lg:pb-12 lg:pl-[17.5rem] lg:pr-8">
         <div className="mx-auto max-w-7xl">
           <Topbar user={user} t={t} />

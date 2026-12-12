@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { getDictionary } from '@/i18n';
 import { ComingSoon } from '@/components/ui/coming-soon';
-import { ALL_NAV_ITEMS } from '@/components/shell/nav-config';
+import { ALL_NAV_ITEMS, itemText } from '@/components/shell/nav-config';
 
 /**
  * Roadmap sections (Learning, Grammar, IELTS…) that are not built yet.
@@ -13,5 +13,5 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
   const item = ALL_NAV_ITEMS.find((i) => i.href === `/${section}` && i.phase);
   if (!item?.phase) notFound();
   const { t } = await getDictionary();
-  return <ComingSoon title={t.nav[item.label]} phase={item.phase} t={t} />;
+  return <ComingSoon title={itemText(t, item.label)} phase={item.phase} t={t} />;
 }

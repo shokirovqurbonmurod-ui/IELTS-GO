@@ -295,6 +295,12 @@ export interface UserNotification {
   createdAt: string;
   read: boolean;
 }
+/** Small counters shown next to sidebar items. */
+export interface NavBadges {
+  notifications: number;
+  vocabDue: number;
+  reviews: number;
+}
 export interface NotificationsResponse {
   unread: number;
   items: UserNotification[];

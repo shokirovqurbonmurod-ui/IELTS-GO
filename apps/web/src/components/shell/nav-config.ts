@@ -1,15 +1,23 @@
 import {
-  BadgeCheck, BookCheck, BookMarked, CreditCard, Crown, School, UsersRound, BookOpen, Brain, FileCheck2, NotebookPen, ShieldCheck, ClipboardCheck, Gauge, GraduationCap, Headphones, LayoutDashboard, Library,
+  BadgeCheck, BookCheck, BookMarked, CreditCard, Crown, School, UsersRound, BookOpen, Brain, FileCheck2, NotebookPen, ClipboardCheck, Gauge, GraduationCap, Headphones, LayoutDashboard, Library,
   MessagesSquare, Mic, PenLine, Route, Settings, Sparkles, Trophy, TrendingUp, Type,
 } from 'lucide-react';
 import type { Dictionary } from '@/i18n/dictionaries/en';
-import { ADMIN_AREA_PERMISSIONS } from '@/components/admin/admin-nav-config';
+import { ADMIN_NAV } from '@/components/admin/admin-nav-config';
 
 type NavKey = keyof Dictionary['nav'];
+type AdminItemKey = keyof Dictionary['adminx']['items'];
+type AdminGroupKey = keyof Dictionary['adminx']['groups'];
+
+/** A dictionary key: plain keys live in `nav`, `admin:` keys in `adminx.items` / `adminx.groups`. */
+export type ItemLabel = NavKey | `admin:${AdminItemKey}`;
+export type GroupLabel = NavKey | `admin:${AdminGroupKey}`;
+
+export type BadgeKey = 'notifications' | 'vocabDue' | 'reviews';
 
 export interface NavItem {
   href: string;
-  label: NavKey;
+  label: ItemLabel;
   icon: typeof LayoutDashboard;
   /** Roadmap phase in which the section ships. Undefined = available now. */
   phase?: number;
@@ -17,47 +25,32 @@ export interface NavItem {
   permission?: string;
   /** Shown to users holding at least one of these permissions. */
   anyPermission?: readonly string[];
+  /** Counter from GET /notifications/badges shown next to the item. */
+  badge?: BadgeKey;
 }
 
 export interface NavGroup {
-  label: NavKey;
+  /** Stable id, used to remember whether the group is open. */
+  id: string;
+  label: GroupLabel;
+  /** Groups of the administration area get a divider and their own heading. */
+  admin?: boolean;
   items: NavItem[];
 }
 
-/** Single source of truth for the student navigation (sidebar, mobile drawer, routes). */
+/** Single source of truth for the whole navigation (sidebar, mobile drawer, search, routes). */
 export const NAV: NavGroup[] = [
   {
+    id: 'main',
     label: 'main',
     items: [
       { href: '/dashboard', label: 'dashboard', icon: LayoutDashboard },
+      { href: '/learning', label: 'learningPath', icon: Route },
       { href: '/ai-teacher', label: 'aiTeacher', icon: Sparkles },
     ],
   },
   {
-    label: 'learn',
-    items: [
-      { href: '/learning', label: 'learningPath', icon: Route },
-      { href: '/groups', label: 'groups', icon: UsersRound },
-      { href: '/community', label: 'community', icon: MessagesSquare },
-      { href: '/grammar', label: 'grammar', icon: Type },
-      { href: '/vocabulary', label: 'vocabulary', icon: BookMarked },
-    ],
-  },
-  {
-    label: 'booksGroup',
-    items: [
-      { href: '/books/student-books', label: 'studentBooks', icon: Library },
-      { href: '/books/workbooks', label: 'workbooks', icon: NotebookPen },
-    ],
-  },
-  {
-    label: 'answersGroup',
-    items: [
-      { href: '/books/student-book-answers', label: 'studentBookAnswers', icon: BookCheck },
-      { href: '/books/workbook-answers', label: 'workbookAnswers', icon: FileCheck2 },
-    ],
-  },
-  {
+    id: 'practice',
     label: 'practice',
     items: [
       { href: '/reading', label: 'reading', icon: BookOpen },
@@ -67,6 +60,15 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    id: 'language',
+    label: 'languageGroup',
+    items: [
+      { href: '/grammar', label: 'grammar', icon: Type },
+      { href: '/vocabulary', label: 'vocabulary', icon: BookMarked, badge: 'vocabDue' },
+    ],
+  },
+  {
+    id: 'exams',
     label: 'exams',
     items: [
       { href: '/placement', label: 'placement', icon: Gauge },
@@ -75,34 +77,71 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
-    label: 'account',
+    id: 'books',
+    label: 'booksGroup',
+    items: [
+      { href: '/books/student-books', label: 'studentBooks', icon: Library },
+      { href: '/books/workbooks', label: 'workbooks', icon: NotebookPen },
+      { href: '/books/student-book-answers', label: 'studentBookAnswers', icon: BookCheck },
+      { href: '/books/workbook-answers', label: 'workbookAnswers', icon: FileCheck2 },
+    ],
+  },
+  {
+    id: 'community',
+    label: 'communityGroup',
+    items: [
+      { href: '/groups', label: 'groups', icon: UsersRound },
+      { href: '/community', label: 'community', icon: MessagesSquare },
+      { href: '/league', label: 'league', icon: Crown },
+    ],
+  },
+  {
+    id: 'results',
+    label: 'resultsGroup',
     items: [
       { href: '/progress', label: 'progress', icon: TrendingUp },
       { href: '/achievements', label: 'achievements', icon: Trophy },
-      { href: '/league', label: 'league', icon: Crown },
+    ],
+  },
+  {
+    id: 'account',
+    label: 'account',
+    items: [
       { href: '/billing', label: 'billing', icon: CreditCard },
       { href: '/settings', label: 'settings', icon: Settings },
     ],
   },
+  {
+    id: 'teach',
+    label: 'teachGroup',
+    items: [
+      { href: '/mentor', label: 'mentor', icon: School, permission: 'class.manage' },
+      { href: '/mentor/reviews', label: 'reviews', icon: BadgeCheck, permission: 'feedback.review', badge: 'reviews' },
+    ],
+  },
+  // The administration area lives in the same sidebar: one group per admin section, each item behind its permission.
+  ...ADMIN_NAV.map(
+    (g): NavGroup => ({
+      id: `admin-${g.label}`,
+      label: `admin:${g.label}`,
+      admin: true,
+      items: g.items.map((i) => ({ href: i.href, label: `admin:${i.label}` as const, icon: i.icon, permission: i.permission })),
+    }),
+  ),
 ];
-
-NAV.push({
-  label: 'teachGroup',
-  items: [
-    { href: '/mentor', label: 'mentor', icon: School, permission: 'class.manage' },
-    { href: '/mentor/reviews', label: 'reviews', icon: BadgeCheck, permission: 'feedback.review' },
-  ],
-});
-
-NAV.push({
-  label: 'adminGroup',
-  items: [{ href: '/admin', label: 'adminPanel', icon: ShieldCheck, anyPermission: ADMIN_AREA_PERMISSIONS }],
-});
 
 /** Navigation filtered by the user's permissions (empty groups are dropped). */
 export function navFor(permissions: readonly string[]): NavGroup[] {
   const allowed = (i: NavItem) => (!i.permission || permissions.includes(i.permission)) && (!i.anyPermission || i.anyPermission.some((p) => permissions.includes(p)));
   return NAV.map((g) => ({ ...g, items: g.items.filter(allowed) })).filter((g) => g.items.length);
+}
+
+export function itemText(t: Dictionary, label: ItemLabel): string {
+  return label.startsWith('admin:') ? t.adminx.items[label.slice(6) as AdminItemKey] : t.nav[label as NavKey];
+}
+
+export function groupText(t: Dictionary, label: GroupLabel): string {
+  return label.startsWith('admin:') ? t.adminx.groups[label.slice(6) as AdminGroupKey] : t.nav[label as NavKey];
 }
 
 export const ALL_NAV_ITEMS = NAV.flatMap((g) => g.items);

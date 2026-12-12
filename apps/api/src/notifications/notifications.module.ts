@@ -1,6 +1,6 @@
 import { Controller, Get, HttpCode, Injectable, Module, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import type { NotificationsResponse } from '@ea/shared';
+import { PERMISSIONS, type NavBadges, type NotificationsResponse } from '@ea/shared';
 import { CurrentUser, type RequestUser } from '../common/decorators.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -19,6 +19,22 @@ export class NotificationsService {
     };
   }
 
+  /** Counters for the sidebar. Each one is scoped exactly like the page it links to. */
+  async badges(user: RequestUser): Promise<NavBadges> {
+    const db = this.prisma.client;
+    const now = new Date();
+    const canReview = user.permissions.includes(PERMISSIONS.FEEDBACK_REVIEW);
+    const reviewScope = user.permissions.includes(PERMISSIONS.USER_MANAGE)
+      ? { writingId: { not: null } }
+      : { writingId: { not: null }, writing: { user: { classMemberships: { some: { class: { teacherId: user.id } } } } } };
+    const [notifications, vocabDue, reviews] = await Promise.all([
+      db.notification.count({ where: { userId: user.id, readAt: null } }),
+      db.studentWord.count({ where: { userId: user.id, status: { not: 'NEW' }, nextReviewAt: { lte: now }, word: { status: 'PUBLISHED', isDemo: false } } }),
+      canReview ? db.aiFeedback.count({ where: { ...reviewScope, reviewStatus: 'PENDING' } }) : Promise.resolve(0),
+    ]);
+    return { notifications, vocabDue, reviews };
+  }
+
   async readAll(userId: string) {
     await this.prisma.client.notification.updateMany({ where: { userId, readAt: null }, data: { readAt: new Date() } });
   }
@@ -34,6 +50,11 @@ export class NotificationsController {
   @Get()
   list(@CurrentUser() user: RequestUser) {
     return this.notifications.list(user.id);
+  }
+
+  @Get('badges')
+  badges(@CurrentUser() user: RequestUser) {
+    return this.notifications.badges(user);
   }
 
   @Post('read')

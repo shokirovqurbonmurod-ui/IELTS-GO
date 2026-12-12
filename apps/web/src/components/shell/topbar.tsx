@@ -11,7 +11,7 @@ function initials(name: string) {
 export function Topbar({ user }: { user: SessionUser; t?: Dictionary }) {
   return (
     <header className="sticky top-0 z-20 -mx-4 mb-6 flex items-center gap-2 px-4 pb-3 pt-4 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 lg:pt-3 lg:backdrop-blur-none">
-      <MobileNav permissions={user.permissions} />
+      <MobileNav permissions={user.permissions} roles={user.roles} />
       <div className="flex-1" />
       <LocaleSwitcher />
       <ThemeToggle />
