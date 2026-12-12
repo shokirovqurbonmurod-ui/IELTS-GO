@@ -19,6 +19,8 @@ describe('Auth & protected routes (e2e)', () => {
   const cleanup = async () => {
     // Payments keep users (onDelete: Restrict); test users may have pending orders from browser runs.
     await prisma.client.payment.deleteMany({ where: { user: { email: { endsWith: '@e2e.test' } } } });
+    await prisma.client.assignment.deleteMany({ where: { createdBy: { email: { endsWith: '@e2e.test' } } } });
+    await prisma.client.class.deleteMany({ where: { teacher: { email: { endsWith: '@e2e.test' } } } });
     await prisma.client.user.deleteMany({ where: { email: { endsWith: '@e2e.test' } } });
   };
 

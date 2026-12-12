@@ -1595,6 +1595,14 @@ model Class {
   level     CefrLevel?
   joinCode  String   @unique @map("join_code") @db.VarChar(12)
   archived  Boolean  @default(false)
+  description  String?  @db.VarChar(500)
+  /// Live lesson link (Zoom / Google Meet), https only.
+  meetingUrl   String?  @map("meeting_url") @db.VarChar(300)
+  /// Weekdays of live lessons, 1 = Monday … 7 = Sunday.
+  scheduleDays Int[]    @default([]) @map("schedule_days")
+  /// Start time "HH:MM" in Tashkent time.
+  scheduleTime String?  @map("schedule_time") @db.VarChar(5)
+  durationMin  Int      @default(90) @map("duration_min")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   teacher       User           @relation("ClassTeacher", fields: [teacherId], references: [id], onDelete: Restrict)
@@ -1646,6 +1654,10 @@ model AssignmentSubmission {
   completedAt  DateTime? @map("completed_at") @db.Timestamptz(6)
   score        Decimal?  @db.Decimal(5, 2)
   teacherNote  String?   @map("teacher_note")
+  /// Text answer for "text" assignments.
+  answer       String?
+  submittedAt  DateTime? @map("submitted_at") @db.Timestamptz(6)
+  reviewedAt   DateTime? @map("reviewed_at") @db.Timestamptz(6)
 
   assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)

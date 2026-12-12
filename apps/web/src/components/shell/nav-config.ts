@@ -1,5 +1,5 @@
 import {
-  BookCheck, BookMarked, CreditCard, Crown, BookOpen, Brain, FileCheck2, NotebookPen, ShieldCheck, ClipboardCheck, Gauge, GraduationCap, Headphones, LayoutDashboard, Library,
+  BookCheck, BookMarked, CreditCard, Crown, School, UsersRound, BookOpen, Brain, FileCheck2, NotebookPen, ShieldCheck, ClipboardCheck, Gauge, GraduationCap, Headphones, LayoutDashboard, Library,
   Mic, PenLine, Route, Settings, Sparkles, Trophy, TrendingUp, Type,
 } from 'lucide-react';
 import type { Dictionary } from '@/i18n/dictionaries/en';
@@ -37,6 +37,7 @@ export const NAV: NavGroup[] = [
     label: 'learn',
     items: [
       { href: '/learning', label: 'learningPath', icon: Route },
+      { href: '/groups', label: 'groups', icon: UsersRound },
       { href: '/grammar', label: 'grammar', icon: Type, phase: 2 },
       { href: '/vocabulary', label: 'vocabulary', icon: BookMarked, phase: 2 },
     ],
@@ -83,6 +84,11 @@ export const NAV: NavGroup[] = [
     ],
   },
 ];
+
+NAV.push({
+  label: 'teachGroup',
+  items: [{ href: '/mentor', label: 'mentor', icon: School, permission: 'class.manage' }],
+});
 
 NAV.push({
   label: 'adminGroup',

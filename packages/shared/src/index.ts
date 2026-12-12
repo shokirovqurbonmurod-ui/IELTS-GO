@@ -11,3 +11,4 @@ export * from './curriculum';
 export * from './books';
 export * from './gamification';
 export * from './admin';
+export * from './classes';

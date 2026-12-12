@@ -12,6 +12,7 @@ import { BooksModule } from './books/books.module.js';
 import { GamificationModule } from './gamification/gamification.module.js';
 import { AdminModule } from './admin/admin.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
+import { ClassesModule } from './classes/classes.module.js';
 import { BillingModule } from './billing/billing.module.js';
 import { HealthController } from './health/health.controller.js';
 
@@ -35,6 +36,7 @@ import { HealthController } from './health/health.controller.js';
     BillingModule,
     AdminModule,
     NotificationsModule,
+    ClassesModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
