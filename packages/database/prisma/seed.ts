@@ -14,8 +14,9 @@ import { CEFR_LEVEL_NAMES, CEFR_LEVELS, PLACEMENT_EXAM_SLUG, PLACEMENT_TIME_LIMI
 import { createPrismaClient } from '../src';
 import { PLACEMENT_V1 } from './content/placement-v1';
 import { A1_COURSE, type SeedCourse, type SeedQuestion } from './content/a1-course';
+import { A2_COURSE } from './content/a2-course';
 
-const COURSES: SeedCourse[] = [A1_COURSE];
+const COURSES: SeedCourse[] = [A1_COURSE, A2_COURSE];
 
 loadEnv({ path: path.resolve(__dirname, '../../../.env') });
 

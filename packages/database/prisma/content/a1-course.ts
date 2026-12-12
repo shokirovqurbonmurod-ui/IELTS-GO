@@ -47,11 +47,9 @@ export interface SeedCourse {
   units: SeedUnit[];
 }
 
-const t = (en: string, uz: string, ru: string): I18nText => ({ en, uz, ru });
-const mc = (prompt: string, options: string[], answer: number, explain?: I18nText): SeedQuestion => ({ type: "MULTIPLE_CHOICE", prompt, options, answer, explain });
-const gap = (prompt: string, answers: string[], explain?: I18nText): SeedQuestion => ({ type: "GAP_FILL", prompt, answers, explain });
-const tf = (prompt: string, answer: "True" | "False" | "Not given", explain?: I18nText): SeedQuestion => ({ type: "TRUE_FALSE_NOT_GIVEN", prompt, answer, explain });
-const order = (answer: string): SeedQuestion => ({ type: "ORDERING", prompt: "Put the words in the correct order.", answer });
+import { gap, mc, order, t, tf } from "./helpers";
+import { unit3, unit4 } from "./a1-units-3-4";
+import { unit5, unit6 } from "./a1-units-5-6";
 
 const BE_I = t("We use am with I.", "I bilan am ishlatiladi.", "С I используется am.");
 const BE_HE = t("We use is with he, she, it and singular nouns.", "he, she, it va birlikdagi otlar bilan is ishlatiladi.", "С he, she, it и существительными в единственном числе используется is.");
@@ -493,5 +491,5 @@ export const A1_COURSE: SeedCourse = {
   level: "A1",
   title: "A1 Beginner",
   description: "Original IELTS GO course for your first steps in English. Every unit: words, grammar, reading, listening, speaking, writing, practice and a unit test.",
-  units: [unit1, unit2],
+  units: [unit1, unit2, unit3, unit4, unit5, unit6],
 };
