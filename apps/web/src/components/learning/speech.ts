@@ -27,7 +27,10 @@ function englishVoices() {
 }
 
 /** Speaks one or more lines; each speaker gets its own voice when the browser has several. */
-export function speakLines(lines: { speaker?: string; text: string }[], { rate = 1, onEnd }: { rate?: number; onEnd?: () => void } = {}) {
+export function speakLines(
+  lines: { speaker?: string; text: string }[],
+  { rate = 1, onEnd, onLine }: { rate?: number; onEnd?: () => void; onLine?: (index: number) => void } = {},
+) {
   const synth = window.speechSynthesis;
   synth.cancel();
   const voices = englishVoices();
@@ -37,6 +40,7 @@ export function speakLines(lines: { speaker?: string; text: string }[], { rate =
     u.lang = 'en-GB';
     u.rate = rate;
     if (voices.length) u.voice = voices[speakers.indexOf(line.speaker ?? '') % voices.length] ?? null;
+    if (onLine) u.onstart = () => onLine(i);
     if (i === lines.length - 1 && onEnd) {
       u.onend = onEnd;
       u.onerror = onEnd;

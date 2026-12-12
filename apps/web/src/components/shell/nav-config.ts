@@ -60,8 +60,8 @@ export const NAV: NavGroup[] = [
   {
     label: 'practice',
     items: [
-      { href: '/reading', label: 'reading', icon: BookOpen, phase: 3 },
-      { href: '/listening', label: 'listening', icon: Headphones, phase: 3 },
+      { href: '/reading', label: 'reading', icon: BookOpen },
+      { href: '/listening', label: 'listening', icon: Headphones },
       { href: '/speaking', label: 'speaking', icon: Mic },
       { href: '/writing', label: 'writing', icon: PenLine },
     ],

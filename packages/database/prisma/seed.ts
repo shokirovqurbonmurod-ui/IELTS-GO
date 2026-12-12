@@ -11,12 +11,13 @@ import path from 'node:path';
 import { config as loadEnv } from 'dotenv';
 import * as argon2 from 'argon2';
 import { CEFR_LEVEL_NAMES, CEFR_LEVELS, PLACEMENT_EXAM_SLUG, PLACEMENT_TIME_LIMIT_MIN, ROLE_PERMISSIONS, PERMISSIONS, toLocalIsoDate, addDays, PLAN_PRICES_UZS, type PlanKey } from '@ea/shared';
-import { createPrismaClient } from '../src';
+import { createPrismaClient, type Prisma } from '../src';
 import { PLACEMENT_V1 } from './content/placement-v1';
 import { A1_COURSE, type SeedCourse, type SeedQuestion } from './content/a1-course';
 import { A2_COURSE } from './content/a2-course';
 import { SPEAKING_TASKS } from './content/speaking-tasks';
 import { WRITING_TASKS } from './content/writing-tasks';
+import { LISTENINGS, READINGS } from './content/practice';
 
 const COURSES: SeedCourse[] = [A1_COURSE, A2_COURSE];
 
@@ -489,13 +490,61 @@ async function seedSpeaking() {
 
 async function seedWriting() {
   for (const t of WRITING_TASKS) {
-    const rubric = { tips: t.tips, ...(t.chart ? { chart: t.chart } : {}) };
+    const rubric = { tips: t.tips, ...(t.chart ? { chart: t.chart } : {}) } as unknown as Prisma.InputJsonValue;
     const data = { prompt: t.prompt, kind: t.kind, level: t.level, minWords: t.minWords, timeLimitMin: t.timeLimitMin, rubric, status: 'PUBLISHED' as const };
     const prev = await prisma.writingTask.findFirst({ where: { title: t.title, lessonId: null } });
     if (prev) await prisma.writingTask.update({ where: { id: prev.id }, data });
     else await prisma.writingTask.create({ data: { title: t.title, ...data } });
   }
   return WRITING_TASKS.length;
+}
+
+/** Reading passages and listening scripts with their question sets. Creates new ones; updates texts of existing ones. */
+async function seedPractice() {
+  let created = 0;
+  const addQuestions = async (tx: Prisma.TransactionClient, exerciseId: string, qs: SeedQuestion[], skill: 'READING' | 'LISTENING', level: string, tag: string) => {
+    for (const [qi, q] of qs.entries()) {
+      const question = await tx.question.create({
+        data: { type: q.type, prompt: q.prompt, data: questionData(q), skill, level: level as never, tags: [tag], status: 'PUBLISHED', options: { create: questionOptions(q) } },
+      });
+      await tx.exerciseQuestion.create({ data: { exerciseId, questionId: question.id, sortOrder: qi + 1 } });
+    }
+  };
+  for (const r of READINGS) {
+    const source = `ieltsgo:reading:${r.slug}`;
+    const wordCount = r.body.split(/\s+/).filter(Boolean).length;
+    const prev = await prisma.readingPassage.findFirst({ where: { source } });
+    if (prev) {
+      await prisma.readingPassage.update({ where: { id: prev.id }, data: { title: r.title, body: r.body, level: r.level, isIelts: r.ielts, wordCount } });
+      continue;
+    }
+    await prisma.$transaction(async (tx) => {
+      const p = await tx.readingPassage.create({ data: { title: r.title, body: r.body, level: r.level, isIelts: r.ielts, wordCount, source, status: 'PUBLISHED' } });
+      const ex = await tx.exercise.create({ data: { readingId: p.id, title: r.title, instructions: `${r.minutes}`, skill: 'READING', status: 'PUBLISHED' } });
+      await addQuestions(tx, ex.id, r.questions, 'READING', r.level, source);
+    }, { timeout: 30_000 });
+    created++;
+  }
+  for (const l of LISTENINGS) {
+    const storageKey = `tts:listening:${l.slug}`;
+    const audio = await prisma.audioAsset.upsert({
+      where: { storageKey },
+      update: { transcript: l.script },
+      create: { storageKey, mimeType: 'text/x-tts-script', transcript: l.script, transcriptAllowed: true, licenseStatus: 'ORIGINAL', source: 'TTS' },
+    });
+    const prev = await prisma.listeningTask.findFirst({ where: { audioId: audio.id } });
+    if (prev) {
+      await prisma.listeningTask.update({ where: { id: prev.id }, data: { title: l.title, level: l.level, isIelts: l.ielts, maxPlays: l.maxPlays } });
+      continue;
+    }
+    await prisma.$transaction(async (tx) => {
+      const t = await tx.listeningTask.create({ data: { audioId: audio.id, title: l.title, level: l.level, isIelts: l.ielts, maxPlays: l.maxPlays, status: 'PUBLISHED' } });
+      const ex = await tx.exercise.create({ data: { listeningId: t.id, title: l.title, skill: 'LISTENING', status: 'PUBLISHED' } });
+      await addQuestions(tx, ex.id, l.questions, 'LISTENING', l.level, storageKey);
+    }, { timeout: 30_000 });
+    created++;
+  }
+  return { readings: READINGS.length, listenings: LISTENINGS.length, created };
 }
 
 async function seedExams() {
@@ -527,6 +576,8 @@ async function main() {
   console.log(`✔ Test centre ready (${await seedExams()} tests)`);
   console.log(`✔ Speaking studio ready (${await seedSpeaking()} tasks)`);
   console.log(`✔ Writing studio ready (${await seedWriting()} tasks)`);
+  const practice = await seedPractice();
+  console.log(`✔ Reading & listening ready (${practice.readings} passages, ${practice.listenings} recordings, ${practice.created} new)`);
   const placement = await seedPlacement();
   console.log(`✔ Placement test ready (${placement.created} new items)`);
   console.log('✔ Reference data seeded (roles, permissions, levels, plans, achievements)');
