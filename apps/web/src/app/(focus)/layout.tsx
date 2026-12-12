@@ -11,7 +11,7 @@ export default async function FocusLayout({ children }: { children: React.ReactN
   const { t } = await getDictionary();
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="mx-auto flex w-full max-w-5xl items-center gap-2 px-4 py-4 sm:px-6">
+      <header className="mx-auto flex w-full max-w-5xl items-center gap-2 px-4 py-4 sm:px-6 print:hidden">
         <Link href="/dashboard" aria-label="IELTS GO" className="mr-auto">
           <Logo className="[&_img]:h-9" />
         </Link>
