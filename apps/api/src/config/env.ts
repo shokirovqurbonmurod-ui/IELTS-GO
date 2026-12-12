@@ -9,7 +9,9 @@ loadEnv({ path: path.resolve(process.cwd(), '../../.env'), quiet: true });
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   DATABASE_URL: z.string().min(1),
-  API_PORT: z.coerce.number().int().default(4000),
+  // Hosting platforms (Railway, Render…) inject PORT; API_PORT wins when both are set.
+  API_PORT: z.preprocess((v) => (v === '' || v === undefined ? undefined : v), z.coerce.number().int().positive().optional())
+    .transform((v) => v ?? (Number(process.env.PORT) || 4000)),
   CORS_ORIGINS: z.string().default('http://localhost:3000'),
   JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
   JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),

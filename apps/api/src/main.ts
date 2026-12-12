@@ -9,7 +9,7 @@ async function bootstrap() {
   const cfg = env(); // validate env before anything else
   const app = await NestFactory.create(AppModule);
   configureApp(app);
-  await app.listen(cfg.API_PORT);
+  await app.listen(cfg.API_PORT, '0.0.0.0');
   Logger.log(`API ready on http://localhost:${cfg.API_PORT}/api/v1  ·  docs: /api/docs`, 'Bootstrap');
 }
 void bootstrap();

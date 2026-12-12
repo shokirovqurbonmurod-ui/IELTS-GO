@@ -138,3 +138,20 @@ ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='YourStrongPass123' ADMIN_NAME='Your 
 ```
 
 Running it again resets that account's password and keeps the SUPER_ADMIN role.
+
+## Deploying the API on Railway
+
+`railway.json` at the repo root configures everything: build, migrations + reference seed
+(`preDeployCommand`), start command and health check (`/api/v1/health`).
+
+1. Railway → **New Project → Deploy from GitHub repo** → `IELTS-GO`.
+2. In the project: **+ New → Database → PostgreSQL**.
+3. API service → **Variables**:
+   - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`
+   - `JWT_ACCESS_SECRET` = a random string of 32+ characters
+   - `NODE_ENV` = `production`
+4. API service → **Settings → Networking → Generate Domain**.
+5. Vercel → project → **Settings → Environment Variables**: `API_INTERNAL_URL` = the Railway domain
+   (for example `https://ielts-go-api.up.railway.app`), then **Redeploy**.
+6. Create your own admin: run `pnpm admin:create` with `DATABASE_URL` pointing at the Railway database
+   (see "First super admin").
