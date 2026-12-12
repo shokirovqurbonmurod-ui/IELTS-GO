@@ -141,8 +141,11 @@ Running it again resets that account's password and keeps the SUPER_ADMIN role.
 
 ## Deploying the API on Railway
 
-`railway.json` at the repo root configures everything: build, migrations + reference seed
-(`preDeployCommand`), start command and health check (`/api/v1/health`).
+Railway service settings (set in the dashboard, Settings tab):
+- Build command: `pnpm build:packages && pnpm --filter @ea/api build`
+- Pre-deploy command: `pnpm db:deploy && pnpm db:seed` (migrations + reference data, no demo data)
+- Start command: `node apps/api/dist/src/main.js`
+- Health check path: `/api/v1/health`
 
 1. Railway → **New Project → Deploy from GitHub repo** → `IELTS-GO`.
 2. In the project: **+ New → Database → PostgreSQL**.
