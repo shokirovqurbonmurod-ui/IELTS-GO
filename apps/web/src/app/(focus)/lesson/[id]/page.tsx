@@ -15,6 +15,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   } catch (e) {
     if (e instanceof ApiError && e.status === 404) notFound();
     // Locked lessons send the learner back to the path, where the lock is explained.
+    if (e instanceof ApiError && e.code === 'lesson.requiresPlan') redirect('/billing');
     if (e instanceof ApiError && e.status === 403) redirect('/learning');
     throw e;
   }

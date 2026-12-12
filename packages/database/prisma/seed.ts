@@ -10,7 +10,7 @@
 import path from 'node:path';
 import { config as loadEnv } from 'dotenv';
 import * as argon2 from 'argon2';
-import { CEFR_LEVEL_NAMES, CEFR_LEVELS, PLACEMENT_EXAM_SLUG, PLACEMENT_TIME_LIMIT_MIN, ROLE_PERMISSIONS, PERMISSIONS, toLocalIsoDate, addDays } from '@ea/shared';
+import { CEFR_LEVEL_NAMES, CEFR_LEVELS, PLACEMENT_EXAM_SLUG, PLACEMENT_TIME_LIMIT_MIN, ROLE_PERMISSIONS, PERMISSIONS, toLocalIsoDate, addDays, PLAN_PRICES_UZS, type PlanKey } from '@ea/shared';
 import { createPrismaClient } from '../src';
 import { PLACEMENT_V1 } from './content/placement-v1';
 import { A1_COURSE, type SeedCourse, type SeedQuestion } from './content/a1-course';
@@ -51,7 +51,9 @@ async function seedReferenceData() {
     { key: 'ACADEMY', name: 'Academy (B2B)', priceMonthlyUzs: 0, aiMessagesPerDay: 200, aiVoiceMinPerDay: 45 },
   ];
   for (const p of plans) {
-    await prisma.plan.upsert({ where: { key: p.key }, update: {}, create: { ...p, features: {} } });
+    // Prices come from @ea/shared (single source for landing, billing and providers).
+    const priceMonthlyUzs = PLAN_PRICES_UZS[p.key as PlanKey] ?? 0;
+    await prisma.plan.upsert({ where: { key: p.key }, update: { priceMonthlyUzs }, create: { ...p, priceMonthlyUzs, features: {} } });
   }
 
   // Achievements — all tied to real learning outcomes, not clicks.

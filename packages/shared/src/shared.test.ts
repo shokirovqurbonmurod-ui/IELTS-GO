@@ -8,6 +8,7 @@ import { estimatePlacement, nextPlacementLevel, onboardingSchema } from './place
 import type { CefrLevel } from './constants';
 import { createBookSchema, sniffImageMime } from './books';
 import { dailyMissions, leagueZones, planFreezes, settleLeague, weekStartOf, xpLevel } from './gamification';
+import { addMonths, orderAmountUzs } from './plans';
 
 test('addDays crosses month boundaries', () => {
   assert.equal(addDays('2026-03-01', -1), '2026-02-28');
@@ -161,4 +162,13 @@ test('gamification: missions, weeks and league zones', () => {
   assert.equal(settleLeague(15, 30, 'GOLD'), 'GOLD');
   assert.equal(settleLeague(1, 30, 'DIAMOND'), 'DIAMOND');
   assert.equal(settleLeague(2, 3, 'BRONZE'), 'BRONZE'); // small group: only the winner moves up
+});
+
+test('billing: order amounts and month arithmetic', () => {
+  assert.equal(orderAmountUzs('BASIC', 1), 79_000);
+  assert.equal(orderAmountUzs('PRO', 3), 3 * 134_000); // 10% off, rounded per month
+  assert.equal(orderAmountUzs('PRO', 1, 20), 119_000);
+  assert.equal(orderAmountUzs('BASIC', 1, 100), 8_000); // promo is capped at 90%
+  assert.equal(addMonths(new Date('2026-01-31T10:00:00Z'), 1).toISOString(), '2026-02-28T10:00:00.000Z');
+  assert.equal(addMonths(new Date('2026-12-12T00:00:00Z'), 12).toISOString(), '2027-12-12T00:00:00.000Z');
 });

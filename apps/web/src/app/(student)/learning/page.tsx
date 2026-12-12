@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { CheckCircle2, Clock, Compass, Lock, Trophy } from 'lucide-react';
+import { CheckCircle2, Clock, Compass, CreditCard, Lock, Trophy } from 'lucide-react';
 import { CEFR_LEVELS, type LearningPathResponse, type PathUnit } from '@ea/shared';
 import { apiFetch } from '@/lib/api';
 import { getDictionary, type Dictionary } from '@/i18n';
@@ -88,7 +88,7 @@ function UnitCard({ unit, t }: { unit: PathUnit; t: Dictionary }) {
   const total = unit.lessons.length;
   const progressLabel = fmt(l.unitProgress, { done, total });
   return (
-    <Card className={cn(unit.locked && 'opacity-70')} data-testid="unit-card">
+    <Card className={cn((unit.locked || unit.requiresPlan) && 'opacity-80')} data-testid="unit-card">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand">{fmt(l.unit, { n: unit.number })}</p>
@@ -99,6 +99,12 @@ function UnitCard({ unit, t }: { unit: PathUnit; t: Dictionary }) {
           <Badge tone="success">
             <CheckCircle2 className="size-3.5" aria-hidden /> {l.unitPassed}
           </Badge>
+        ) : unit.requiresPlan ? (
+          <Link href="/billing" data-testid="requires-plan">
+            <Badge tone="brand">
+              <CreditCard className="size-3.5" aria-hidden /> {t.billing.requiresPlan}
+            </Badge>
+          </Link>
         ) : unit.locked ? (
           <Badge>
             <Lock className="size-3.5" aria-hidden /> {l.locked}
@@ -110,7 +116,20 @@ function UnitCard({ unit, t }: { unit: PathUnit; t: Dictionary }) {
         <ProgressBar value={total ? (done / total) * 100 : 0} className="max-w-xs" label={progressLabel} />
         <span className="text-xs font-semibold tabular-nums text-ink-soft">{progressLabel}</span>
       </div>
-      <p className="mt-3 text-xs text-ink-faint">{unit.locked ? l.unitLocked : fmt(l.passMark, { n: unit.passScore })}</p>
+      <p className="mt-3 text-xs text-ink-faint">
+        {unit.requiresPlan ? (
+          <>
+            {t.billing.requiresPlanText}{' '}
+            <Link href="/billing" className="font-semibold text-brand hover:underline">
+              {t.billing.seePlans}
+            </Link>
+          </>
+        ) : unit.locked ? (
+          l.unitLocked
+        ) : (
+          fmt(l.passMark, { n: unit.passScore })
+        )}
+      </p>
 
       <ol className="mt-4 divide-y divide-line">
         {unit.lessons.map((lesson, i) => {

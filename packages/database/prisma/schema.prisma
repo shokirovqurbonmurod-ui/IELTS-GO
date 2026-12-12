@@ -325,6 +325,7 @@ model User {
   coinTransactions CoinTransaction[]
   streakFreezeUses StreakFreezeUse[]
   leagueMembers    LeagueMember[]
+  promoRedemptions PromoRedemption[]
 
   @@index([status])
   @@map("users")
@@ -1721,13 +1722,56 @@ model Payment {
   providerTxnId  String?       @map("provider_txn_id") @db.VarChar(120)
   paidAt         DateTime?     @map("paid_at") @db.Timestamptz(6)
   createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  /// What the order buys (fixed when the order is created; providers can only confirm this exact amount).
+  planKey        String?       @map("plan_key") @db.VarChar(40)
+  months         Int?
+  discountPct    Int           @default(0) @map("discount_pct")
+  promoCodeId    String?       @map("promo_code_id") @db.Uuid
+  /// Provider transaction lifecycle (Payme: state 1/2/-1/-2, create/perform/cancel times in ms).
+  providerState  Int?          @map("provider_state")
+  providerTime   BigInt?       @map("provider_time")
+  performedAt    DateTime?     @map("performed_at") @db.Timestamptz(6)
+  canceledAt     DateTime?     @map("canceled_at") @db.Timestamptz(6)
+  cancelReason   Int?          @map("cancel_reason")
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Restrict)
   subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  promoCode    PromoCode?    @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
 
   @@unique([provider, providerTxnId])
   @@index([userId, createdAt])
   @@map("payments")
+}
+
+/// Discount code: percent off, optional limits. used_count grows only on successful payments.
+model PromoCode {
+  id         String    @id @default(uuid()) @db.Uuid
+  code       String    @unique @db.VarChar(40)
+  percentOff Int       @map("percent_off")
+  maxUses    Int?      @map("max_uses")
+  usedCount  Int       @default(0) @map("used_count")
+  validUntil DateTime? @map("valid_until") @db.Timestamptz(6)
+  isActive   Boolean   @default(true) @map("is_active")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  payments    Payment[]
+  redemptions PromoRedemption[]
+
+  @@map("promo_codes")
+}
+
+/// One redemption per learner and code.
+model PromoRedemption {
+  promoCodeId String   @map("promo_code_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  paymentId   String   @unique @map("payment_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  promoCode PromoCode @relation(fields: [promoCodeId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([promoCodeId, userId])
+  @@map("promo_redemptions")
 }
 
 model Notification {

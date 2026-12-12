@@ -118,6 +118,8 @@ export interface PathUnit {
   description: string | null;
   passScore: number;
   locked: boolean;
+  /** Part of a paid plan: the learner is on Free and online payment is live. */
+  requiresPlan: boolean;
   passed: boolean;
   lessons: PathLesson[];
 }

@@ -22,6 +22,7 @@ import {
   type Skill,
 } from '@ea/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { BillingService } from '../billing/billing.service.js';
 import { GamificationService } from '../gamification/gamification.service.js';
 
 type QuestionData = { answers?: string[]; answer?: string; minWords?: number } | null;
@@ -39,6 +40,7 @@ export class LearningService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly gamification: GamificationService,
+    private readonly billing: BillingService,
   ) {}
 
   private get db() {
@@ -68,6 +70,7 @@ export class LearningService {
       },
     });
 
+    const gated = this.billing.paywallActive() && !(await this.billing.hasPaidAccess(userId));
     const reach = CEFR_LEVELS.indexOf(profile?.currentLevel ?? 'A1');
     let prevCompleted = false;
     const out: PathCourse[] = [];
@@ -87,25 +90,30 @@ export class LearningService {
         level: c.level.code,
         locked: !open,
         completed: courseCompleted,
-        units: c.units.map((u) => ({
-          id: u.id,
-          number: u.number,
-          title: u.title,
-          description: u.description,
-          passScore: u.passScore,
-          locked: unitState.get(u.id)!.locked,
-          passed: unitState.get(u.id)!.passed,
-          lessons: u.lessons.map((l) => ({
-            id: l.id,
-            title: l.title,
-            type: lessonKind(l.type),
-            skill: l.primarySkill as Skill,
-            estimatedMinutes: l.estimatedMinutes,
-            locked: lessonLocked.get(l.id)!,
-            completed: !!l.progress[0]?.completedAt,
-            score: l.progress[0]?.score == null ? null : Number(l.progress[0].score),
-          })),
-        })),
+        units: c.units.map((u, ui) => {
+          // Free plan: unit 1 of every course (demo courses are always free).
+          const requiresPlan = gated && !c.isDemo && ui > 0;
+          return {
+            id: u.id,
+            number: u.number,
+            title: u.title,
+            description: u.description,
+            passScore: u.passScore,
+            locked: unitState.get(u.id)!.locked,
+            requiresPlan,
+            passed: unitState.get(u.id)!.passed,
+            lessons: u.lessons.map((l) => ({
+              id: l.id,
+              title: l.title,
+              type: lessonKind(l.type),
+              skill: l.primarySkill as Skill,
+              estimatedMinutes: l.estimatedMinutes,
+              locked: requiresPlan || lessonLocked.get(l.id)!,
+              completed: !!l.progress[0]?.completedAt,
+              score: l.progress[0]?.score == null ? null : Number(l.progress[0].score),
+            })),
+          };
+        }),
       });
     }
     return { currentLevel: profile?.currentLevel ?? null, courses: out };
@@ -119,6 +127,7 @@ export class LearningService {
       const idx = flat.findIndex((x) => x.l.id === lessonId);
       if (idx === -1) continue;
       const { l, u } = flat[idx]!;
+      if (u.requiresPlan) throw new ForbiddenException({ message: 'Unit requires a paid plan', code: 'lesson.requiresPlan' });
       if (l.locked) throw new ForbiddenException({ message: 'Lesson is locked', code: 'lesson.locked' });
       return { course, unit: u, lesson: l, next: flat[idx + 1]?.l ?? null, flat };
     }

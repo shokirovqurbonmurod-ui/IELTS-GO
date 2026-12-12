@@ -1,5 +1,5 @@
 import {
-  BookCheck, BookMarked, Crown, BookOpen, Brain, FileCheck2, NotebookPen, ShieldCheck, ClipboardCheck, Gauge, GraduationCap, Headphones, LayoutDashboard, Library,
+  BookCheck, BookMarked, CreditCard, Crown, TicketPercent, BookOpen, Brain, FileCheck2, NotebookPen, ShieldCheck, ClipboardCheck, Gauge, GraduationCap, Headphones, LayoutDashboard, Library,
   Mic, PenLine, Route, Settings, Sparkles, Trophy, TrendingUp, Type,
 } from 'lucide-react';
 import type { Dictionary } from '@/i18n/dictionaries/en';
@@ -75,6 +75,7 @@ export const NAV: NavGroup[] = [
       { href: '/progress', label: 'progress', icon: TrendingUp, phase: 6 },
       { href: '/achievements', label: 'achievements', icon: Trophy },
       { href: '/league', label: 'league', icon: Crown },
+      { href: '/billing', label: 'billing', icon: CreditCard },
       { href: '/settings', label: 'settings', icon: Settings },
     ],
   },
@@ -82,7 +83,10 @@ export const NAV: NavGroup[] = [
 
 NAV.push({
   label: 'adminGroup',
-  items: [{ href: '/admin/books', label: 'adminBooks', icon: ShieldCheck, permission: 'book.license.manage' }],
+  items: [
+    { href: '/admin/books', label: 'adminBooks', icon: ShieldCheck, permission: 'book.license.manage' },
+    { href: '/admin/promo-codes', label: 'adminPromos', icon: TicketPercent, permission: 'billing.manage' },
+  ],
 });
 
 /** Navigation filtered by the user's permissions (empty groups are dropped). */

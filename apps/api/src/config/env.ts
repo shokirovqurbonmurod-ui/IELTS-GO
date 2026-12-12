@@ -16,6 +16,16 @@ const envSchema = z.object({
   JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
   JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+  // Public web URL (payment return pages).
+  WEB_URL: z.string().url().default('https://ielts-go-five.vercel.app'),
+  // Payme (Paycom) merchant — payments are disabled until both are set.
+  PAYME_MERCHANT_ID: z.string().optional(),
+  PAYME_KEY: z.string().optional(),
+  PAYME_CHECKOUT_URL: z.string().url().default('https://checkout.paycom.uz'),
+  // Click merchant — disabled until all are set.
+  CLICK_SERVICE_ID: z.string().optional(),
+  CLICK_MERCHANT_ID: z.string().optional(),
+  CLICK_SECRET_KEY: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
