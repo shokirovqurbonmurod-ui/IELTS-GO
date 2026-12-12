@@ -13,6 +13,7 @@ import * as argon2 from 'argon2';
 import { CEFR_LEVEL_NAMES, CEFR_LEVELS, PLACEMENT_EXAM_SLUG, PLACEMENT_TIME_LIMIT_MIN, ROLE_PERMISSIONS, PERMISSIONS, toLocalIsoDate, addDays } from '@ea/shared';
 import { createPrismaClient } from '../src';
 import { PLACEMENT_V1 } from './content/placement-v1';
+import { A1_COURSE, type SeedCourse, type SeedQuestion } from './content/a1-course';
 
 loadEnv({ path: path.resolve(__dirname, '../../../.env') });
 
@@ -312,8 +313,89 @@ async function seedPlacement() {
   return { examId: exam.id, created };
 }
 
+function questionData(q: SeedQuestion) {
+  switch (q.type) {
+    case 'GAP_FILL':
+      return { answers: q.answers };
+    case 'ORDERING':
+      return { answer: q.answer };
+    case 'OPEN_WRITING':
+      return { minWords: q.minWords };
+    default:
+      return undefined;
+  }
+}
+
+function questionOptions(q: SeedQuestion) {
+  if (q.type === 'MULTIPLE_CHOICE') {
+    return q.options.map((text, i) => ({ label: String.fromCharCode(65 + i), text, isCorrect: i === q.answer, sortOrder: i }));
+  }
+  if (q.type === 'TRUE_FALSE_NOT_GIVEN') {
+    return (['True', 'False', 'Not given'] as const).map((text, i) => ({ label: String.fromCharCode(65 + i), text, isCorrect: text === q.answer, sortOrder: i }));
+  }
+  return [];
+}
+
+/**
+ * Curriculum (production content, original). Idempotent: course/unit are
+ * upserted, a lesson is created only if its slug does not exist in the unit
+ * yet — published lessons are never rewritten, so learners' answers stay valid.
+ */
+async function seedCourse(c: SeedCourse) {
+  const level = await prisma.level.findUniqueOrThrow({ where: { code: c.level } });
+  const course = await prisma.course.upsert({
+    where: { slug: c.slug },
+    update: { title: c.title, description: c.description, status: 'PUBLISHED' },
+    create: { slug: c.slug, title: c.title, description: c.description, levelId: level.id, status: 'PUBLISHED', sortOrder: 1 },
+  });
+  let created = 0;
+  for (const u of c.units) {
+    const unit = await prisma.unit.upsert({
+      where: { courseId_number: { courseId: course.id, number: u.number } },
+      update: { title: u.title, description: u.description, status: 'PUBLISHED' },
+      create: { courseId: course.id, number: u.number, title: u.title, description: u.description, passScore: 70, status: 'PUBLISHED' },
+    });
+    for (const [li, l] of u.lessons.entries()) {
+      const exists = await prisma.lesson.findUnique({ where: { unitId_slug: { unitId: unit.id, slug: l.slug } }, select: { id: true } });
+      if (exists) continue;
+      await prisma.$transaction(async (tx) => {
+        const lesson = await tx.lesson.create({
+          data: {
+            unitId: unit.id, slug: l.slug, title: l.title, type: l.type, primarySkill: l.skill, objective: l.objective,
+            estimatedMinutes: l.minutes, xpReward: l.xp, sortOrder: li + 1, status: 'PUBLISHED', publishedAt: new Date(),
+          },
+        });
+        await tx.lessonContent.createMany({
+          data: l.blocks.map(({ type, ...body }, bi) => ({ lessonId: lesson.id, blockType: type, body, sortOrder: bi + 1 })),
+        });
+        for (const [ei, e] of l.exercises.entries()) {
+          const exercise = await tx.exercise.create({
+            data: { lessonId: lesson.id, title: e.title, instructions: e.instructions, skill: l.skill, isWorkbook: l.type === 'WORKBOOK', sortOrder: ei + 1, status: 'PUBLISHED' },
+          });
+          for (const [qi, q] of e.questions.entries()) {
+            const explain = 'explain' in q ? q.explain : undefined;
+            const question = await tx.question.create({
+              data: {
+                type: q.type, prompt: q.prompt, data: questionData(q), skill: l.skill, level: c.level,
+                explanation: explain?.en, explanationUz: explain?.uz, explanationRu: explain?.ru,
+                tags: [c.slug, `${c.slug}:${l.slug}`], status: 'PUBLISHED',
+                options: { create: questionOptions(q) },
+              },
+            });
+            await tx.exerciseQuestion.create({ data: { exerciseId: exercise.id, questionId: question.id, sortOrder: qi + 1 } });
+          }
+        }
+      }, { timeout: 30_000 });
+      created++;
+    }
+  }
+  return created;
+}
+
 async function main() {
   await seedReferenceData();
+  const lessons = await seedCourse(A1_COURSE);
+  console.log(`✔ Curriculum ready: ${A1_COURSE.title} (${lessons} new lessons)`);
   const placement = await seedPlacement();
   console.log(`✔ Placement test ready (${placement.created} new items)`);
   console.log('✔ Reference data seeded (roles, permissions, levels, plans, achievements)');

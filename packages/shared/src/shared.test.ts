@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { computeStreak, addDays } from './streak';
 import { registerSchema, loginSchema } from './auth';
 import { scheduleReview, INITIAL_SRS_STATE } from './srs';
+import { computeUnlocks, countWords, normalizeAnswer } from './curriculum';
 import { estimatePlacement, nextPlacementLevel, onboardingSchema } from './placement';
 import type { CefrLevel } from './constants';
 
@@ -85,4 +86,29 @@ test('onboarding validation: IELTS needs a band, daily words 10..100', () => {
   assert.equal(onboardingSchema.safeParse({ ...base, goal: 'IELTS', targetIeltsBand: 7 }).success, true);
   assert.equal(onboardingSchema.safeParse({ ...base, dailyWordGoal: 5 }).success, false);
   assert.equal(onboardingSchema.safeParse({ ...base, dailyWordGoal: 101 }).success, false);
+});
+
+test('curriculum unlocks: sequential lessons, next unit after the unit test', () => {
+  const units = [
+    { id: 'u1', lessons: [ { id: 'a', isUnitTest: false, completed: true }, { id: 'b', isUnitTest: false, completed: false }, { id: 't1', isUnitTest: true, completed: false } ] },
+    { id: 'u2', lessons: [ { id: 'c', isUnitTest: false, completed: false } ] },
+  ];
+  const r = computeUnlocks(true, units);
+  assert.equal(r.lessonLocked.get('a'), false);
+  assert.equal(r.lessonLocked.get('b'), false);
+  assert.equal(r.lessonLocked.get('t1'), true);
+  assert.equal(r.unitState.get('u2')!.locked, true);
+  units[0]!.lessons[1]!.completed = true;
+  units[0]!.lessons[2]!.completed = true;
+  const r2 = computeUnlocks(true, units);
+  assert.deepEqual(r2.unitState.get('u1'), { locked: false, passed: true });
+  assert.equal(r2.unitState.get('u2')!.locked, false);
+  assert.equal(r2.lessonLocked.get('c'), false);
+  assert.equal(computeUnlocks(false, units).lessonLocked.get('a'), true);
+});
+
+test('answer normalisation and word count', () => {
+  assert.equal(normalizeAnswer('  I’M   From Tashkent. '), "i'm from tashkent");
+  assert.equal(normalizeAnswer('Are'), 'are');
+  assert.equal(countWords('My name is Aziz. I am 16 — and I like football!'), 11);
 });

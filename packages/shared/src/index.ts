@@ -7,3 +7,4 @@ export * from './srs';
 export * from './permissions';
 export * from './plans';
 export * from './placement';
+export * from './curriculum';

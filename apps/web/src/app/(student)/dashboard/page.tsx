@@ -170,7 +170,7 @@ export default async function DashboardPage() {
                     <span className="text-xs font-semibold tabular-nums text-ink-soft">{d.continueLearning.progressPercent}%</span>
                   </div>
                 </div>
-                <LinkButton href="/learning" icon={<ArrowRight className="size-4" />} className="shrink-0">
+                <LinkButton href={`/lesson/${d.continueLearning.lessonId}`} icon={<ArrowRight className="size-4" />} className="shrink-0">
                   {t.dashboard.continueCta}
                 </LinkButton>
               </div>
@@ -184,7 +184,7 @@ export default async function DashboardPage() {
                 <ul className="grid gap-3 sm:grid-cols-3">
                   {d.recommended.map((r) => (
                     <li key={r.lessonId}>
-                      <Link href="/learning" className="block h-full rounded-xl border border-line bg-surface-muted p-3.5 transition-colors hover:border-brand/40">
+                      <Link href={`/lesson/${r.lessonId}`} className="block h-full rounded-xl border border-line bg-surface-muted p-3.5 transition-colors hover:border-brand/40">
                         <Badge tone="brand">{t.skills[r.skill]}</Badge>
                         <p className="mt-2 line-clamp-2 text-sm font-semibold text-ink">{r.title}</p>
                         <p className="mt-1 text-xs text-ink-faint">

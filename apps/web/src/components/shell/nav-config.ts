@@ -31,7 +31,7 @@ export const NAV: NavGroup[] = [
   {
     label: 'learn',
     items: [
-      { href: '/learning', label: 'learningPath', icon: Route, phase: 2 },
+      { href: '/learning', label: 'learningPath', icon: Route },
       { href: '/books', label: 'books', icon: Library, phase: 2 },
       { href: '/grammar', label: 'grammar', icon: Type, phase: 2 },
       { href: '/vocabulary', label: 'vocabulary', icon: BookMarked, phase: 2 },

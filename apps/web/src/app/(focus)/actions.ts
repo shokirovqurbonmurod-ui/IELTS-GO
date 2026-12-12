@@ -8,6 +8,12 @@ import {
   type OnboardingDto,
   type PlacementBlockDto,
   type PlacementState,
+  exerciseAttemptSchema,
+  completeLessonSchema,
+  type ExerciseAttemptDto,
+  type ExerciseResult,
+  type CompleteLessonDto,
+  type CompleteLessonResult,
 } from '@ea/shared';
 import { apiFetch, ApiError } from '@/lib/api';
 
@@ -41,6 +47,35 @@ export async function submitPlacementBlockAction(attemptId: string, input: Place
   try {
     const data = await apiFetch<PlacementState>(`/placement/${attemptId}/blocks`, { method: 'POST', body: parsed.data });
     if (data.status === 'done') revalidatePath('/', 'layout');
+    return { ok: true, data };
+  } catch (e) {
+    return { ok: false, error: errorKey(e) };
+  }
+}
+
+const UUID = /^[0-9a-f-]{36}$/i;
+
+export async function submitExerciseAction(
+  lessonId: string,
+  exerciseId: string,
+  input: ExerciseAttemptDto,
+): Promise<Result<ExerciseResult>> {
+  const parsed = exerciseAttemptSchema.safeParse(input);
+  if (!parsed.success || !UUID.test(lessonId) || !UUID.test(exerciseId)) return { ok: false, error: 'exercise.mismatch' };
+  try {
+    const data = await apiFetch<ExerciseResult>(`/lessons/${lessonId}/exercises/${exerciseId}/attempts`, { method: 'POST', body: parsed.data });
+    return { ok: true, data };
+  } catch (e) {
+    return { ok: false, error: errorKey(e) };
+  }
+}
+
+export async function completeLessonAction(lessonId: string, input: CompleteLessonDto): Promise<Result<CompleteLessonResult>> {
+  const parsed = completeLessonSchema.safeParse(input);
+  if (!parsed.success || !UUID.test(lessonId)) return { ok: false, error: 'unknown' };
+  try {
+    const data = await apiFetch<CompleteLessonResult>(`/lessons/${lessonId}/complete`, { method: 'POST', body: parsed.data });
+    revalidatePath('/', 'layout');
     return { ok: true, data };
   } catch (e) {
     return { ok: false, error: errorKey(e) };

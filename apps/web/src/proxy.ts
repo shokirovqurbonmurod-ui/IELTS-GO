@@ -13,7 +13,8 @@ import { ACCESS_COOKIE, REFRESH_COOKIE, accessCookieMaxAge, cookieBase } from '.
  */
 const PUBLIC_PATHS = ['/', '/login', '/register'];
 const AUTH_PAGES = ['/login', '/register'];
-const API = (process.env.API_INTERNAL_URL ?? 'http://localhost:4000').replace(/\/$/, '');
+// Same default as lib/config.ts (which is server-only and cannot be imported here).
+const API = (process.env.API_INTERNAL_URL ?? (process.env.VERCEL ? 'https://eaapi-production.up.railway.app' : 'http://localhost:4000')).replace(/\/$/, '');
 const SECURE = process.env.COOKIE_SECURE === 'true' || process.env.NODE_ENV === 'production';
 
 export async function proxy(request: NextRequest) {
